@@ -4,8 +4,9 @@ import {
   isMainModule,
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
-import express from 'express';
+import express, {NextFunction, Request, Response} from 'express';
 import {join} from 'node:path';
+import {AuthUser} from './app/domain/models/auth.model';
 import {
   AvatarKey,
   CreateCareLogPayload,
@@ -16,7 +17,14 @@ import {
   SubstrateIngredient,
   UpdatePlantPayload,
 } from './app/domain/models/plant.model';
-import {createPlantPersistence} from './server/plant-persistence';
+import {
+  createPlantPersistence,
+  PlantAuthContext,
+} from './server/plant-persistence';
+import {
+  getSupabaseAuthConfig,
+  SupabaseAuthClient,
+} from './server/supabase-auth';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -29,7 +37,7 @@ const allowedHosts = [
   process.env['VERCEL_PROJECT_PRODUCTION_URL'],
 ].filter((h): h is string => Boolean(h && h.trim()));
 
-if (process.env['APP_URL']) {
+if (process.env['APP_URL'] && process.env['APP_URL'] !== 'MY_APP_URL') {
   try {
     allowedHosts.push(new URL(process.env['APP_URL']).hostname);
   } catch {
@@ -39,9 +47,136 @@ if (process.env['APP_URL']) {
 
 const app = express();
 const angularApp = new AngularNodeAppEngine({allowedHosts});
-const persistence = createPlantPersistence();
 
 app.use(express.json({limit: '4mb'}));
+
+interface AuthenticatedRequest extends Request {
+  authContext?: PlantAuthContext;
+  authUser?: AuthUser;
+}
+
+function getAuthServices(): {
+  authClient: SupabaseAuthClient;
+  persistence: NonNullable<ReturnType<typeof createPlantPersistence>>;
+} | null {
+  const cfg = getSupabaseAuthConfig();
+  const persistence = createPlantPersistence();
+  if (!cfg || !persistence) return null;
+  return {
+    authClient: new SupabaseAuthClient(cfg),
+    persistence,
+  };
+}
+
+function isAllowedOriginUrl(rawOrigin: unknown): string | null {
+  if (typeof rawOrigin !== 'string' || !rawOrigin.trim()) return null;
+  try {
+    const parsed = new URL(rawOrigin.trim());
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
+    }
+    const host = parsed.hostname.toLowerCase();
+    const appUrlHost = (() => {
+      const appUrl = process.env['APP_URL'];
+      if (!appUrl || appUrl === 'MY_APP_URL') return null;
+      try {
+        return new URL(appUrl).hostname.toLowerCase();
+      } catch {
+        return null;
+      }
+    })();
+
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.endsWith('.run.app') ||
+      host.endsWith('.vercel.app') ||
+      (appUrlHost && host === appUrlHost)
+    ) {
+      return parsed.origin;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveCallbackUrl(reqOriginParam?: unknown): string {
+  const safeClientOrigin = isAllowedOriginUrl(reqOriginParam);
+  if (safeClientOrigin) {
+    return `${safeClientOrigin}/auth/callback`;
+  }
+
+  const appUrl = process.env['APP_URL']?.trim();
+  if (appUrl && appUrl !== 'MY_APP_URL') {
+    try {
+      return `${new URL(appUrl).origin}/auth/callback`;
+    } catch {
+      // fall through
+    }
+  }
+
+  const vercelHost =
+    process.env['VERCEL_PROJECT_PRODUCTION_URL']?.trim() ||
+    process.env['VERCEL_URL']?.trim();
+  if (vercelHost) {
+    return `https://${vercelHost}/auth/callback`;
+  }
+
+  return 'http://localhost:3000/auth/callback';
+}
+
+function extractBearerToken(req: Request): string | null {
+  const header = req.headers.authorization;
+  if (!header || typeof header !== 'string') return null;
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match?.[1]?.trim() || null;
+}
+
+async function requireAuth(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const services = getAuthServices();
+  if (!services) {
+    res.status(503).json({
+      error:
+        'Supabase no está configurado en el servidor. Añade SUPABASE_URL y SUPABASE_ANON_KEY.',
+    });
+    return;
+  }
+
+  const token = extractBearerToken(req);
+  if (!token) {
+    res.status(401).json({
+      error: 'Debes iniciar sesión para acceder a tus plantas.',
+    });
+    return;
+  }
+
+  const user = await services.authClient.verifyAccessToken(token);
+  if (!user) {
+    res.status(401).json({
+      error: 'Tu sesión no es válida o ha expirado. Inicia sesión de nuevo.',
+    });
+    return;
+  }
+
+  req.authUser = user;
+  req.authContext = {userId: user.id, accessToken: token};
+  next();
+}
+
+function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+}
+
+function isValidUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    value,
+  );
+}
 
 function isSafeImageUrl(url: unknown): url is string {
   if (typeof url !== 'string' || !url.trim()) return false;
@@ -94,22 +229,310 @@ const VALID_AVATARS = new Set<AvatarKey>([
 ]);
 
 // =============================================================================
-// REST API: Plantas, Sustratos, Bitácora y Calendario
+// OAuth Popup Callback (aislado del SSR completo para compatibilidad en iframe)
 // =============================================================================
 
-app.get('/api/plants', async (_req, res) => {
+app.get(['/auth/callback', '/auth/callback/'], (_req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(`<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Conectando con Mimo...</title>
+  </head>
+  <body style="font-family: system-ui, -apple-system, sans-serif; background: #060808; color: #F1EFEA; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 24px; text-align: center;">
+    <div>
+      <p id="status" style="font-size: 15px; margin: 0;">Completando inicio de sesión con Google...</p>
+    </div>
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var code = params.get('code');
+        var err = params.get('error_description') || params.get('error');
+        var hash = window.location.hash || '';
+        if (window.opener) {
+          window.opener.postMessage(
+            { type: 'MIMO_SUPABASE_OAUTH', code: code, hash: hash, error: err },
+            window.location.origin
+          );
+          document.getElementById('status').textContent = 'Sesión iniciada. Cerrando ventana...';
+          window.close();
+        } else {
+          window.location.replace('/login');
+        }
+      })();
+    </script>
+  </body>
+</html>`);
+});
+
+// =============================================================================
+// REST API: Autenticación Supabase (Correo/Contraseña y Google OAuth)
+// =============================================================================
+
+app.get('/api/auth/status', (req, res) => {
+  const configured = Boolean(getSupabaseAuthConfig());
+  res.json({
+    configured,
+    callbackUrl: resolveCallbackUrl(req.query['origin']),
+  });
+});
+
+app.post('/api/auth/login', async (req, res) => {
   try {
-    const plants = await persistence.listPlants();
-    res.json(plants);
+    const services = getAuthServices();
+    if (!services) {
+      res.status(503).json({
+        error:
+          'Falta configurar SUPABASE_URL y SUPABASE_ANON_KEY en el servidor.',
+      });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown>;
+    const email =
+      typeof body['email'] === 'string' ? body['email'].trim().toLowerCase() : '';
+    const password =
+      typeof body['password'] === 'string' ? body['password'] : '';
+
+    if (!isValidEmail(email) || !password || password.length > 256) {
+      res.status(400).json({
+        error: 'Introduce un correo electrónico válido y tu contraseña.',
+      });
+      return;
+    }
+
+    const result = await services.authClient.signInWithPassword(email, password);
+    if (!result.session) {
+      res.status(result.status).json({error: result.error});
+      return;
+    }
+
+    res.json(result.session);
   } catch (error) {
-    console.error('GET /api/plants failed:', error);
-    res.status(500).json({error: 'No se pudieron cargar las plantas.'});
+    console.error('POST /api/auth/login failed:', error);
+    res.status(500).json({error: 'No se pudo iniciar sesión.'});
   }
 });
 
-app.get('/api/plants/:id', async (req, res) => {
+app.post('/api/auth/register', async (req, res) => {
   try {
-    const plant = await persistence.getPlant(req.params.id);
+    const services = getAuthServices();
+    if (!services) {
+      res.status(503).json({
+        error:
+          'Falta configurar SUPABASE_URL y SUPABASE_ANON_KEY en el servidor.',
+      });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown>;
+    const email =
+      typeof body['email'] === 'string' ? body['email'].trim().toLowerCase() : '';
+    const password =
+      typeof body['password'] === 'string' ? body['password'] : '';
+    const name =
+      typeof body['name'] === 'string' ? body['name'].trim().slice(0, 80) : '';
+
+    if (!isValidEmail(email)) {
+      res.status(400).json({error: 'Introduce un correo electrónico válido.'});
+      return;
+    }
+    if (password.length < 6 || password.length > 256) {
+      res.status(400).json({
+        error: 'La contraseña debe tener entre 6 y 256 caracteres.',
+      });
+      return;
+    }
+
+    const result = await services.authClient.signUpWithPassword(
+      email,
+      password,
+      name || undefined,
+    );
+
+    if (result.error) {
+      res.status(result.status).json({error: result.error});
+      return;
+    }
+
+    if (result.needsEmailConfirmation) {
+      res.status(201).json({
+        needsEmailConfirmation: true,
+        message: result.message,
+      });
+      return;
+    }
+
+    res.status(201).json(result.session);
+  } catch (error) {
+    console.error('POST /api/auth/register failed:', error);
+    res.status(500).json({error: 'No se pudo crear la cuenta.'});
+  }
+});
+
+app.post('/api/auth/refresh', async (req, res) => {
+  try {
+    const services = getAuthServices();
+    if (!services) {
+      res.status(503).json({error: 'Supabase no configurado.'});
+      return;
+    }
+
+    const body = req.body as Record<string, unknown>;
+    const refreshToken =
+      typeof body['refreshToken'] === 'string' ? body['refreshToken'].trim() : '';
+    if (!refreshToken) {
+      res.status(400).json({error: 'Falta el token de renovación.'});
+      return;
+    }
+
+    const result = await services.authClient.refreshSession(refreshToken);
+    if (!result.session) {
+      res.status(result.status).json({error: result.error});
+      return;
+    }
+
+    res.json(result.session);
+  } catch (error) {
+    console.error('POST /api/auth/refresh failed:', error);
+    res.status(401).json({error: 'No se pudo renovar la sesión.'});
+  }
+});
+
+app.get('/api/auth/google/url', (req, res) => {
+  const services = getAuthServices();
+  if (!services) {
+    res.status(503).json({
+      error:
+        'Falta configurar SUPABASE_URL y SUPABASE_ANON_KEY en el servidor.',
+    });
+    return;
+  }
+
+  const callbackUrl = resolveCallbackUrl(req.query['origin']);
+  const oauth = services.authClient.buildGoogleOAuthUrl(callbackUrl);
+  res.json(oauth);
+});
+
+app.post('/api/auth/google/exchange', async (req, res) => {
+  try {
+    const services = getAuthServices();
+    if (!services) {
+      res.status(503).json({error: 'Supabase no configurado.'});
+      return;
+    }
+
+    const body = req.body as Record<string, unknown>;
+    const code = typeof body['code'] === 'string' ? body['code'].trim() : '';
+    const codeVerifier =
+      typeof body['codeVerifier'] === 'string' ? body['codeVerifier'].trim() : '';
+
+    if (!code || !codeVerifier) {
+      res.status(400).json({error: 'Código de autorización incompleto.'});
+      return;
+    }
+
+    const result = await services.authClient.exchangeGoogleCode(
+      code,
+      codeVerifier,
+    );
+    if (!result.session) {
+      res.status(result.status).json({error: result.error});
+      return;
+    }
+
+    res.json(result.session);
+  } catch (error) {
+    console.error('POST /api/auth/google/exchange failed:', error);
+    res.status(500).json({error: 'Error al validar el acceso con Google.'});
+  }
+});
+
+app.post('/api/auth/session', async (req, res) => {
+  try {
+    const services = getAuthServices();
+    if (!services) {
+      res.status(503).json({error: 'Supabase no configurado.'});
+      return;
+    }
+
+    const body = req.body as Record<string, unknown>;
+    const accessToken =
+      typeof body['accessToken'] === 'string' ? body['accessToken'].trim() : '';
+    const refreshToken =
+      typeof body['refreshToken'] === 'string' ? body['refreshToken'].trim() : '';
+    const expiresIn = Number(body['expiresIn'] ?? 3600);
+
+    if (!accessToken) {
+      res.status(400).json({error: 'Token de sesión requerido.'});
+      return;
+    }
+
+    const user = await services.authClient.verifyAccessToken(accessToken);
+    if (!user) {
+      res.status(401).json({error: 'El token de sesión no es válido.'});
+      return;
+    }
+
+    res.json({
+      accessToken,
+      refreshToken,
+      expiresIn: Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 3600,
+      user,
+    });
+  } catch (error) {
+    console.error('POST /api/auth/session failed:', error);
+    res.status(500).json({error: 'No se pudo validar la sesión.'});
+  }
+});
+
+app.get('/api/auth/me', requireAuth, (req: AuthenticatedRequest, res) => {
+  res.json({user: req.authUser});
+});
+
+app.post('/api/auth/logout', async (req, res) => {
+  const services = getAuthServices();
+  const token = extractBearerToken(req);
+  if (services && token) {
+    await services.authClient.signOut(token);
+  }
+  res.status(204).end();
+});
+
+// =============================================================================
+// REST API PROTEGIDA: Plantas, Sustratos, Bitácora y Calendario (por usuario)
+// =============================================================================
+
+app.get('/api/plants', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const services = getAuthServices();
+    if (!services || !req.authContext) {
+      res.status(401).json({error: 'No autorizado.'});
+      return;
+    }
+    const plants = await services.persistence.listPlants(req.authContext);
+    res.json(plants);
+  } catch (error) {
+    console.error('GET /api/plants failed:', error);
+    res.status(500).json({error: 'No se pudieron cargar tus plantas.'});
+  }
+});
+
+app.get('/api/plants/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const services = getAuthServices();
+    const id = String(req.params['id'] ?? '');
+    if (!services || !req.authContext) {
+      res.status(401).json({error: 'No autorizado.'});
+      return;
+    }
+    if (!isValidUuid(id)) {
+      res.status(404).json({error: 'Planta no encontrada.'});
+      return;
+    }
+    const plant = await services.persistence.getPlant(id, req.authContext);
     if (!plant) {
       res.status(404).json({error: 'Planta no encontrada.'});
       return;
@@ -121,8 +544,14 @@ app.get('/api/plants/:id', async (req, res) => {
   }
 });
 
-app.post('/api/plants', async (req, res) => {
+app.post('/api/plants', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
+    const services = getAuthServices();
+    if (!services || !req.authContext) {
+      res.status(401).json({error: 'No autorizado.'});
+      return;
+    }
+
     const body = req.body as Record<string, unknown>;
     const commonName =
       typeof body['commonName'] === 'string' ? body['commonName'].trim() : '';
@@ -196,7 +625,10 @@ app.post('/api/plants', async (req, res) => {
           : undefined,
     };
 
-    const created = await persistence.createPlant(payload);
+    const created = await services.persistence.createPlant(
+      payload,
+      req.authContext,
+    );
     res.status(201).json(created);
   } catch (error) {
     console.error('POST /api/plants failed:', error);
@@ -204,8 +636,19 @@ app.post('/api/plants', async (req, res) => {
   }
 });
 
-app.patch('/api/plants/:id', async (req, res) => {
+app.patch('/api/plants/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
+    const services = getAuthServices();
+    const id = String(req.params['id'] ?? '');
+    if (!services || !req.authContext) {
+      res.status(401).json({error: 'No autorizado.'});
+      return;
+    }
+    if (!isValidUuid(id)) {
+      res.status(404).json({error: 'Planta no encontrada.'});
+      return;
+    }
+
     const body = req.body as Record<string, unknown>;
     const patch: UpdatePlantPayload = {};
 
@@ -274,7 +717,11 @@ app.patch('/api/plants/:id', async (req, res) => {
       patch.notes = body['notes'].trim() || undefined;
     }
 
-    const updated = await persistence.updatePlant(req.params.id, patch);
+    const updated = await services.persistence.updatePlant(
+      id,
+      patch,
+      req.authContext,
+    );
     if (!updated) {
       res.status(404).json({error: 'Planta no encontrada.'});
       return;
@@ -286,9 +733,19 @@ app.patch('/api/plants/:id', async (req, res) => {
   }
 });
 
-app.delete('/api/plants/:id', async (req, res) => {
+app.delete('/api/plants/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const deleted = await persistence.deletePlant(req.params.id);
+    const services = getAuthServices();
+    const id = String(req.params['id'] ?? '');
+    if (!services || !req.authContext) {
+      res.status(401).json({error: 'No autorizado.'});
+      return;
+    }
+    if (!isValidUuid(id)) {
+      res.status(404).json({error: 'Planta no encontrada.'});
+      return;
+    }
+    const deleted = await services.persistence.deletePlant(id, req.authContext);
     if (!deleted) {
       res.status(404).json({error: 'Planta no encontrada.'});
       return;
@@ -300,109 +757,162 @@ app.delete('/api/plants/:id', async (req, res) => {
   }
 });
 
-app.post('/api/plants/:id/care-logs', async (req, res) => {
-  try {
-    const body = req.body as Record<string, unknown>;
-    const type = body['type'];
-    if (type !== 'watering' && type !== 'fertilizing' && type !== 'medication') {
-      res.status(400).json({error: 'Tipo de cuidado inválido.'});
-      return;
-    }
+app.post(
+  '/api/plants/:id/care-logs',
+  requireAuth,
+  async (req: AuthenticatedRequest, res) => {
+    try {
+      const services = getAuthServices();
+      const id = String(req.params['id'] ?? '');
+      if (!services || !req.authContext) {
+        res.status(401).json({error: 'No autorizado.'});
+        return;
+      }
+      if (!isValidUuid(id)) {
+        res.status(404).json({error: 'Planta no encontrada.'});
+        return;
+      }
 
-    const payload: CreateCareLogPayload = {
-      type,
-      performedAt:
+      const body = req.body as Record<string, unknown>;
+      const type = body['type'];
+      if (type !== 'watering' && type !== 'fertilizing' && type !== 'medication') {
+        res.status(400).json({error: 'Tipo de cuidado inválido.'});
+        return;
+      }
+
+      const payload: CreateCareLogPayload = {
+        type,
+        performedAt:
+          typeof body['performedAt'] === 'string' && body['performedAt']
+            ? body['performedAt'].slice(0, 10)
+            : getTodayIsoDate(),
+        fertilizerName:
+          typeof body['fertilizerName'] === 'string'
+            ? body['fertilizerName'].trim() || undefined
+            : undefined,
+        pestOrIssue:
+          typeof body['pestOrIssue'] === 'string'
+            ? body['pestOrIssue'].trim() || undefined
+            : undefined,
+        productName:
+          typeof body['productName'] === 'string'
+            ? body['productName'].trim() || undefined
+            : undefined,
+        dosage:
+          typeof body['dosage'] === 'string'
+            ? body['dosage'].trim() || undefined
+            : undefined,
+        notes:
+          typeof body['notes'] === 'string'
+            ? body['notes'].trim() || undefined
+            : undefined,
+      };
+
+      const updated = await services.persistence.addCareLog(
+        id,
+        payload,
+        req.authContext,
+      );
+      if (!updated) {
+        res.status(404).json({error: 'Planta no encontrada.'});
+        return;
+      }
+      res.status(201).json(updated);
+    } catch (error) {
+      console.error('POST /api/plants/:id/care-logs failed:', error);
+      res.status(500).json({error: 'No se pudo registrar el cuidado.'});
+    }
+  },
+);
+
+app.delete(
+  '/api/plants/:id/care-logs/:logId',
+  requireAuth,
+  async (req: AuthenticatedRequest, res) => {
+    try {
+      const services = getAuthServices();
+      const id = String(req.params['id'] ?? '');
+      const logId = String(req.params['logId'] ?? '');
+      if (!services || !req.authContext) {
+        res.status(401).json({error: 'No autorizado.'});
+        return;
+      }
+      if (!isValidUuid(id) || !isValidUuid(logId)) {
+        res.status(404).json({error: 'Registro no encontrado.'});
+        return;
+      }
+
+      const updated = await services.persistence.deleteCareLog(
+        id,
+        logId,
+        req.authContext,
+      );
+      if (!updated) {
+        res.status(404).json({error: 'Registro no encontrado.'});
+        return;
+      }
+      res.json(updated);
+    } catch (error) {
+      console.error('DELETE /api/plants/:id/care-logs/:logId failed:', error);
+      res.status(500).json({error: 'No se pudo eliminar el registro.'});
+    }
+  },
+);
+
+app.post(
+  '/api/calendar/complete',
+  requireAuth,
+  async (req: AuthenticatedRequest, res) => {
+    try {
+      const services = getAuthServices();
+      if (!services || !req.authContext) {
+        res.status(401).json({error: 'No autorizado.'});
+        return;
+      }
+
+      const body = req.body as Record<string, unknown>;
+      const plantId = typeof body['plantId'] === 'string' ? body['plantId'] : '';
+      const type = body['type'];
+      if (
+        !isValidUuid(plantId) ||
+        (type !== 'watering' && type !== 'fertilizing')
+      ) {
+        res.status(400).json({error: 'Datos de evento inválidos.'});
+        return;
+      }
+
+      const performedAt =
         typeof body['performedAt'] === 'string' && body['performedAt']
           ? body['performedAt'].slice(0, 10)
-          : getTodayIsoDate(),
-      fertilizerName:
-        typeof body['fertilizerName'] === 'string'
-          ? body['fertilizerName'].trim() || undefined
-          : undefined,
-      pestOrIssue:
-        typeof body['pestOrIssue'] === 'string'
-          ? body['pestOrIssue'].trim() || undefined
-          : undefined,
-      productName:
-        typeof body['productName'] === 'string'
-          ? body['productName'].trim() || undefined
-          : undefined,
-      dosage:
-        typeof body['dosage'] === 'string'
-          ? body['dosage'].trim() || undefined
-          : undefined,
-      notes:
-        typeof body['notes'] === 'string'
-          ? body['notes'].trim() || undefined
-          : undefined,
-    };
+          : getTodayIsoDate();
 
-    const updated = await persistence.addCareLog(req.params.id, payload);
-    if (!updated) {
-      res.status(404).json({error: 'Planta no encontrada.'});
-      return;
+      const updated = await services.persistence.addCareLog(
+        plantId,
+        {
+          type,
+          performedAt,
+          fertilizerName:
+            type === 'fertilizing' ? 'Abono programado (Calendario)' : undefined,
+          notes:
+            typeof body['notes'] === 'string' && body['notes'].trim()
+              ? body['notes'].trim()
+              : 'Completado desde el calendario de cuidados',
+        },
+        req.authContext,
+      );
+
+      if (!updated) {
+        res.status(404).json({error: 'Planta no encontrada.'});
+        return;
+      }
+
+      res.json(updated);
+    } catch (error) {
+      console.error('POST /api/calendar/complete failed:', error);
+      res.status(500).json({error: 'No se pudo completar el evento.'});
     }
-    res.status(201).json(updated);
-  } catch (error) {
-    console.error('POST /api/plants/:id/care-logs failed:', error);
-    res.status(500).json({error: 'No se pudo registrar el cuidado.'});
-  }
-});
-
-app.delete('/api/plants/:id/care-logs/:logId', async (req, res) => {
-  try {
-    const updated = await persistence.deleteCareLog(
-      req.params.id,
-      req.params.logId,
-    );
-    if (!updated) {
-      res.status(404).json({error: 'Registro no encontrado.'});
-      return;
-    }
-    res.json(updated);
-  } catch (error) {
-    console.error('DELETE /api/plants/:id/care-logs/:logId failed:', error);
-    res.status(500).json({error: 'No se pudo eliminar el registro.'});
-  }
-});
-
-app.post('/api/calendar/complete', async (req, res) => {
-  try {
-    const body = req.body as Record<string, unknown>;
-    const plantId = typeof body['plantId'] === 'string' ? body['plantId'] : '';
-    const type = body['type'];
-    if (!plantId || (type !== 'watering' && type !== 'fertilizing')) {
-      res.status(400).json({error: 'Datos de evento inválidos.'});
-      return;
-    }
-
-    const performedAt =
-      typeof body['performedAt'] === 'string' && body['performedAt']
-        ? body['performedAt'].slice(0, 10)
-        : getTodayIsoDate();
-
-    const updated = await persistence.addCareLog(plantId, {
-      type,
-      performedAt,
-      fertilizerName:
-        type === 'fertilizing' ? 'Abono programado (Calendario)' : undefined,
-      notes:
-        typeof body['notes'] === 'string' && body['notes'].trim()
-          ? body['notes'].trim()
-          : 'Completado desde el calendario de cuidados',
-    });
-
-    if (!updated) {
-      res.status(404).json({error: 'Planta no encontrada.'});
-      return;
-    }
-
-    res.json(updated);
-  } catch (error) {
-    console.error('POST /api/calendar/complete failed:', error);
-    res.status(500).json({error: 'No se pudo completar el evento.'});
-  }
-});
+  },
+);
 
 /**
  * Serve static files from /browser

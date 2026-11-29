@@ -31,6 +31,7 @@ $$;
 -- 1. Tabla principal de plantas
 create table if not exists public.plants (
   id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   common_name text not null,
   botanical_name text,
   location text not null,
@@ -47,6 +48,9 @@ create table if not exists public.plants (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create index if not exists idx_plants_user_id
+  on public.plants (user_id, created_at desc);
 
 -- 2. Tabla de composición del sustrato (porcentajes por planta)
 create table if not exists public.substrate_components (
@@ -137,21 +141,55 @@ alter table public.plants enable row level security;
 alter table public.substrate_components enable row level security;
 alter table public.care_logs enable row level security;
 
--- Políticas de ejemplo para uso privado/single-home MVP (ajustar con auth.uid() al añadir usuarios)
+-- Políticas estrictas por usuario: cada usuario solo ve y modifica sus propias plantas
 drop policy if exists "Allow full access for authenticated or anon MVP" on public.plants;
-create policy "Allow full access for authenticated or anon MVP"
+drop policy if exists "Users manage own plants" on public.plants;
+create policy "Users manage own plants"
   on public.plants for all
-  using (true)
-  with check (true);
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
 
 drop policy if exists "Allow full access for authenticated or anon MVP" on public.substrate_components;
-create policy "Allow full access for authenticated or anon MVP"
+drop policy if exists "Users manage own substrates" on public.substrate_components;
+create policy "Users manage own substrates"
   on public.substrate_components for all
-  using (true)
-  with check (true);
+  to authenticated
+  using (
+    exists (
+      select 1
+      from public.plants p
+      where p.id = plant_id
+        and p.user_id = auth.uid()
+    )
+  )
+  with check (
+    exists (
+      select 1
+      from public.plants p
+      where p.id = plant_id
+        and p.user_id = auth.uid()
+    )
+  );
 
 drop policy if exists "Allow full access for authenticated or anon MVP" on public.care_logs;
-create policy "Allow full access for authenticated or anon MVP"
+drop policy if exists "Users manage own care logs" on public.care_logs;
+create policy "Users manage own care logs"
   on public.care_logs for all
-  using (true)
-  with check (true);
+  to authenticated
+  using (
+    exists (
+      select 1
+      from public.plants p
+      where p.id = plant_id
+        and p.user_id = auth.uid()
+    )
+  )
+  with check (
+    exists (
+      select 1
+      from public.plants p
+      where p.id = plant_id
+        and p.user_id = auth.uid()
+    )
+  );

@@ -24,35 +24,46 @@
         <span>Mimo</span>
       </a>
 
-      <!-- Zona 2: Enlaces de navegación en escritorio -->
-      <nav
-        class="hidden items-center gap-7 text-sm font-medium md:flex"
-        aria-label="Navegación principal"
-      >
-        <a
-          routerLink="/"
-          routerLinkActive="text-[#1F5C4D] dark:text-[#6CD4B2] underline decoration-[#C85A3B] dark:decoration-[#E88367] decoration-2 underline-offset-8"
-          [routerLinkActiveOptions]="{exact: true}"
-          class="text-[#5A635D] transition-colors hover:text-[#19221F] whitespace-nowrap shrink-0 dark:text-[#9EA8A3] dark:hover:text-[#F1EFEA]"
+      <!-- Zona 2: Enlaces de navegación en escritorio (solo autenticado) -->
+      @if (auth.isAuthenticated()) {
+        <nav
+          class="hidden items-center gap-7 text-sm font-medium md:flex"
+          aria-label="Navegación principal"
         >
-          Mis Plantas
-        </a>
-        <a
-          routerLink="/calendario"
-          routerLinkActive="text-[#1F5C4D] dark:text-[#6CD4B2] underline decoration-[#C85A3B] dark:decoration-[#E88367] decoration-2 underline-offset-8"
-          class="text-[#5A635D] transition-colors hover:text-[#19221F] whitespace-nowrap shrink-0 dark:text-[#9EA8A3] dark:hover:text-[#F1EFEA]"
-        >
-          Calendario
-          @if (store.pendingTasksCount() > 0) {
-            <span class="ml-1 font-mono text-xs text-[#C85A3B] tabular-nums dark:text-[#E88367]">
-              ({{ store.pendingTasksCount() }})
-            </span>
-          }
-        </a>
-      </nav>
+          <a
+            routerLink="/"
+            routerLinkActive="text-[#1F5C4D] dark:text-[#6CD4B2] underline decoration-[#C85A3B] dark:decoration-[#E88367] decoration-2 underline-offset-8"
+            [routerLinkActiveOptions]="{exact: true}"
+            class="text-[#5A635D] transition-colors hover:text-[#19221F] whitespace-nowrap shrink-0 dark:text-[#9EA8A3] dark:hover:text-[#F1EFEA]"
+          >
+            Mis Plantas
+          </a>
+          <a
+            routerLink="/calendario"
+            routerLinkActive="text-[#1F5C4D] dark:text-[#6CD4B2] underline decoration-[#C85A3B] dark:decoration-[#E88367] decoration-2 underline-offset-8"
+            class="text-[#5A635D] transition-colors hover:text-[#19221F] whitespace-nowrap shrink-0 dark:text-[#9EA8A3] dark:hover:text-[#F1EFEA]"
+          >
+            Calendario
+            @if (store.pendingTasksCount() > 0) {
+              <span class="ml-1 font-mono text-xs text-[#C85A3B] tabular-nums dark:text-[#E88367]">
+                ({{ store.pendingTasksCount() }})
+              </span>
+            }
+          </a>
+        </nav>
+      }
 
-      <!-- Zona 3: Control de tema y acción primaria -->
-      <div class="flex items-center gap-2.5 shrink-0">
+      <!-- Zona 3: Control de tema, cuenta de usuario y acción primaria -->
+      <div class="flex items-center gap-2 shrink-0 sm:gap-2.5">
+        @if (auth.isAuthenticated()) {
+          <span
+            class="hidden max-w-[160px] truncate text-xs font-medium text-[#5A635D] dark:text-[#9EA8A3] lg:inline"
+            [title]="auth.user()?.email"
+          >
+            {{ auth.displayName() }}
+          </span>
+        }
+
         <button
           type="button"
           (click)="theme.toggle()"
@@ -67,13 +78,27 @@
           </mat-icon>
         </button>
 
-        <a
-          routerLink="/nueva"
-          class="hidden min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1F5C4D] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#18483C] whitespace-nowrap shrink-0 dark:bg-[#2C7A63] dark:hover:bg-[#348F74] md:inline-flex"
-        >
-          <mat-icon class="!text-[16px] !w-4 !h-4 leading-none" aria-hidden="true">add</mat-icon>
-          <span>Añadir Planta</span>
-        </a>
+        @if (auth.isAuthenticated()) {
+          <button
+            type="button"
+            (click)="auth.logout()"
+            class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] text-[#5A635D] transition-colors hover:border-[#C85A3B] hover:text-[#C85A3B] dark:border-[#1D2522] dark:bg-[#0E1211] dark:text-[#9EA8A3] dark:hover:border-[#E88367] dark:hover:text-[#E88367]"
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+          >
+            <mat-icon class="!text-[18px] !w-[18px] !h-[18px] leading-none" aria-hidden="true">
+              logout
+            </mat-icon>
+          </button>
+
+          <a
+            routerLink="/nueva"
+            class="hidden min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1F5C4D] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#18483C] whitespace-nowrap shrink-0 dark:bg-[#2C7A63] dark:hover:bg-[#348F74] md:inline-flex"
+          >
+            <mat-icon class="!text-[16px] !w-4 !h-4 leading-none" aria-hidden="true">add</mat-icon>
+            <span>Añadir Planta</span>
+          </a>
+        }
       </div>
     </div>
   </header>
@@ -83,45 +108,47 @@
     <router-outlet />
   </main>
 
-  <!-- Barra de navegación inferior fija en móvil -->
-  <nav
-    class="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-3 items-center border-t border-[#E2DDD2] bg-[#FCFBF7]/95 backdrop-blur-md dark:border-[#1D2522] dark:bg-[#0E1211]/95 md:hidden"
-    aria-label="Navegación móvil"
-  >
-    <a
-      routerLink="/"
-      routerLinkActive="text-[#C85A3B] dark:text-[#E88367] font-semibold"
-      [routerLinkActiveOptions]="{exact: true}"
-      class="flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[#5A635D] transition-colors dark:text-[#9EA8A3]"
+  <!-- Barra de navegación inferior fija en móvil (solo autenticado) -->
+  @if (auth.isAuthenticated()) {
+    <nav
+      class="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-3 items-center border-t border-[#E2DDD2] bg-[#FCFBF7]/95 backdrop-blur-md dark:border-[#1D2522] dark:bg-[#0E1211]/95 md:hidden"
+      aria-label="Navegación móvil"
     >
-      <mat-icon class="!text-[22px] !w-[22px] !h-[22px] leading-none" aria-hidden="true">local_florist</mat-icon>
-      <span class="text-[11px] leading-none whitespace-nowrap shrink-0">
-        Mis Plantas
-      </span>
-    </a>
+      <a
+        routerLink="/"
+        routerLinkActive="text-[#C85A3B] dark:text-[#E88367] font-semibold"
+        [routerLinkActiveOptions]="{exact: true}"
+        class="flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[#5A635D] transition-colors dark:text-[#9EA8A3]"
+      >
+        <mat-icon class="!text-[22px] !w-[22px] !h-[22px] leading-none" aria-hidden="true">local_florist</mat-icon>
+        <span class="text-[11px] leading-none whitespace-nowrap shrink-0">
+          Mis Plantas
+        </span>
+      </a>
 
-    <a
-      routerLink="/calendario"
-      routerLinkActive="text-[#C85A3B] dark:text-[#E88367] font-semibold"
-      class="relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[#5A635D] transition-colors dark:text-[#9EA8A3]"
-    >
-      <mat-icon class="!text-[22px] !w-[22px] !h-[22px] leading-none" aria-hidden="true">calendar_today</mat-icon>
-      <span class="text-[11px] leading-none whitespace-nowrap shrink-0">
-        Calendario
-      </span>
-    </a>
+      <a
+        routerLink="/calendario"
+        routerLinkActive="text-[#C85A3B] dark:text-[#E88367] font-semibold"
+        class="relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[#5A635D] transition-colors dark:text-[#9EA8A3]"
+      >
+        <mat-icon class="!text-[22px] !w-[22px] !h-[22px] leading-none" aria-hidden="true">calendar_today</mat-icon>
+        <span class="text-[11px] leading-none whitespace-nowrap shrink-0">
+          Calendario
+        </span>
+      </a>
 
-    <a
-      routerLink="/nueva"
-      routerLinkActive="text-[#C85A3B] dark:text-[#E88367] font-semibold"
-      class="flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[#5A635D] transition-colors dark:text-[#9EA8A3]"
-    >
-      <mat-icon class="!text-[22px] !w-[22px] !h-[22px] leading-none" aria-hidden="true">add_circle_outline</mat-icon>
-      <span class="text-[11px] leading-none whitespace-nowrap shrink-0">
-        Añadir Planta
-      </span>
-    </a>
-  </nav>
+      <a
+        routerLink="/nueva"
+        routerLinkActive="text-[#C85A3B] dark:text-[#E88367] font-semibold"
+        class="flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[#5A635D] transition-colors dark:text-[#9EA8A3]"
+      >
+        <mat-icon class="!text-[22px] !w-[22px] !h-[22px] leading-none" aria-hidden="true">add_circle_outline</mat-icon>
+        <span class="text-[11px] leading-none whitespace-nowrap shrink-0">
+          Añadir Planta
+        </span>
+      </a>
+    </nav>
+  }
 
   <!-- Notificación Toast accesible -->
   @if (store.toast(); as toast) {

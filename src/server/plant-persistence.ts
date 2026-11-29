@@ -1,7 +1,3 @@
-import {randomUUID} from 'node:crypto';
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {dirname, join} from 'node:path';
 import {
   CareLog,
   CreateCareLogPayload,
@@ -11,253 +7,30 @@ import {
   Plant,
   UpdatePlantPayload,
 } from '../app/domain/models/plant.model';
-import {createStarterPlants} from './seed-plants';
+import {getSupabaseAuthConfig} from './supabase-auth';
 
-const IS_VERCEL = Boolean(process.env['VERCEL']);
-const DATA_FILE_PATH = IS_VERCEL
-  ? join(tmpdir(), 'botanica-hogar-plants-db.json')
-  : join(process.cwd(), 'data', 'plants-db.json');
-
-interface DbSchema {
-  plants: Plant[];
-}
-
-function getSupabaseConfig(): {url: string; key: string} | null {
-  const url = process.env['SUPABASE_URL']?.trim();
-  const key = (
-    process.env['SUPABASE_SERVICE_ROLE_KEY'] ||
-    process.env['SUPABASE_ANON_KEY']
-  )?.trim();
-
-  if (url && key && url.startsWith('https://')) {
-    return {url: url.replace(/\/$/, ''), key};
-  }
-  return null;
-}
-
-class LocalJsonPlantStore {
-  private memoryCache: DbSchema | null = null;
-
-  private load(): DbSchema {
-    if (this.memoryCache && IS_VERCEL) {
-      return this.memoryCache;
-    }
-
-    try {
-      if (existsSync(DATA_FILE_PATH)) {
-        const raw = readFileSync(DATA_FILE_PATH, 'utf-8');
-        const parsed = JSON.parse(raw) as DbSchema;
-        if (Array.isArray(parsed.plants)) {
-          this.memoryCache = parsed;
-          return parsed;
-        }
-      }
-    } catch (error) {
-      console.error('Error leyendo almacén local de plantas:', error);
-    }
-
-    const seeded: DbSchema = {plants: createStarterPlants()};
-    this.memoryCache = seeded;
-    this.save(seeded);
-    return seeded;
-  }
-
-  private save(data: DbSchema): void {
-    this.memoryCache = data;
-    try {
-      const dir = dirname(DATA_FILE_PATH);
-      if (!existsSync(dir)) {
-        mkdirSync(dir, {recursive: true});
-      }
-      writeFileSync(DATA_FILE_PATH, JSON.stringify(data, null, 2), 'utf-8');
-    } catch (error) {
-      console.warn('No se pudo persistir en disco (usando memoria):', error);
-    }
-  }
-
-  async listPlants(): Promise<Plant[]> {
-    return this.load().plants;
-  }
-
-  async getPlant(id: string): Promise<Plant | null> {
-    const {plants} = this.load();
-    return plants.find((p) => p.id === id) ?? null;
-  }
-
-  async createPlant(payload: CreatePlantPayload): Promise<Plant> {
-    const db = this.load();
-    const nowIso = new Date().toISOString();
-    const plantId = randomUUID();
-
-    const initialLogs: CareLog[] = [];
-    if (payload.lastWateredAt) {
-      initialLogs.push({
-        id: randomUUID(),
-        plantId,
-        type: 'watering',
-        performedAt: normalizeIsoDate(payload.lastWateredAt),
-        notes: 'Registro inicial de riego',
-        createdAt: nowIso,
-      });
-    }
-    if (payload.lastFertilizedAt) {
-      initialLogs.push({
-        id: randomUUID(),
-        plantId,
-        type: 'fertilizing',
-        performedAt: normalizeIsoDate(payload.lastFertilizedAt),
-        fertilizerName: 'Registro inicial',
-        createdAt: nowIso,
-      });
-    }
-
-    const newPlant: Plant = {
-      id: plantId,
-      commonName: payload.commonName,
-      botanicalName: payload.botanicalName,
-      location: payload.location,
-      roomCategory: payload.roomCategory,
-      lightLevel: payload.lightLevel,
-      humidityPercent: payload.humidityPercent,
-      imageUrl: payload.imageUrl,
-      avatarKey: payload.avatarKey,
-      wateringFrequencyDays: payload.wateringFrequencyDays,
-      fertilizingFrequencyDays: payload.fertilizingFrequencyDays,
-      lastWateredAt: normalizeIsoDate(payload.lastWateredAt),
-      lastFertilizedAt: normalizeIsoDate(payload.lastFertilizedAt),
-      substrate: payload.substrate,
-      careLogs: initialLogs,
-      notes: payload.notes,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    };
-
-    db.plants.unshift(newPlant);
-    this.save(db);
-    return newPlant;
-  }
-
-  async updatePlant(
-    id: string,
-    payload: UpdatePlantPayload,
-  ): Promise<Plant | null> {
-    const db = this.load();
-    const index = db.plants.findIndex((p) => p.id === id);
-    if (index === -1) return null;
-
-    const current = db.plants[index];
-    const updated: Plant = {
-      ...current,
-      ...payload,
-      updatedAt: new Date().toISOString(),
-    };
-    db.plants[index] = updated;
-    this.save(db);
-    return updated;
-  }
-
-  async deletePlant(id: string): Promise<boolean> {
-    const db = this.load();
-    const next = db.plants.filter((p) => p.id !== id);
-    if (next.length === db.plants.length) return false;
-    db.plants = next;
-    this.save(db);
-    return true;
-  }
-
-  async addCareLog(
-    plantId: string,
-    payload: CreateCareLogPayload,
-  ): Promise<Plant | null> {
-    const db = this.load();
-    const index = db.plants.findIndex((p) => p.id === plantId);
-    if (index === -1) return null;
-
-    const plant = db.plants[index];
-    const performedAt = normalizeIsoDate(payload.performedAt || getTodayIsoDate());
-    const newLog: CareLog = {
-      id: randomUUID(),
-      plantId,
-      type: payload.type,
-      performedAt,
-      fertilizerName: payload.fertilizerName,
-      pestOrIssue: payload.pestOrIssue,
-      productName: payload.productName,
-      dosage: payload.dosage,
-      notes: payload.notes,
-      createdAt: new Date().toISOString(),
-    };
-
-    const nextLogs = [newLog, ...plant.careLogs].sort((a, b) =>
-      b.performedAt.localeCompare(a.performedAt),
-    );
-
-    let lastWateredAt = plant.lastWateredAt;
-    let lastFertilizedAt = plant.lastFertilizedAt;
-    if (payload.type === 'watering' && performedAt >= plant.lastWateredAt) {
-      lastWateredAt = performedAt;
-    }
-    if (payload.type === 'fertilizing' && performedAt >= plant.lastFertilizedAt) {
-      lastFertilizedAt = performedAt;
-    }
-
-    const updated: Plant = {
-      ...plant,
-      lastWateredAt,
-      lastFertilizedAt,
-      careLogs: nextLogs,
-      updatedAt: new Date().toISOString(),
-    };
-    db.plants[index] = updated;
-    this.save(db);
-    return updated;
-  }
-
-  async deleteCareLog(plantId: string, logId: string): Promise<Plant | null> {
-    const db = this.load();
-    const index = db.plants.findIndex((p) => p.id === plantId);
-    if (index === -1) return null;
-
-    const plant = db.plants[index];
-    const nextLogs = plant.careLogs.filter((log) => log.id !== logId);
-
-    const latestWatering = nextLogs
-      .filter((l) => l.type === 'watering')
-      .map((l) => l.performedAt)
-      .sort((a, b) => b.localeCompare(a))[0];
-
-    const latestFertilizing = nextLogs
-      .filter((l) => l.type === 'fertilizing')
-      .map((l) => l.performedAt)
-      .sort((a, b) => b.localeCompare(a))[0];
-
-    const updated: Plant = {
-      ...plant,
-      careLogs: nextLogs,
-      lastWateredAt: latestWatering ?? plant.lastWateredAt,
-      lastFertilizedAt: latestFertilizing ?? plant.lastFertilizedAt,
-      updatedAt: new Date().toISOString(),
-    };
-    db.plants[index] = updated;
-    this.save(db);
-    return updated;
-  }
+export interface PlantAuthContext {
+  userId: string;
+  accessToken: string;
 }
 
 /**
- * Optional Supabase PostgREST adapter activated automatically when
- * SUPABASE_URL and SUPABASE_ANON_KEY (or SUPABASE_SERVICE_ROLE_KEY) are configured.
+ * Almacén de plantas respaldado por Supabase PostgREST con aislamiento estricto
+ * por usuario autenticado (JWT de Supabase + Row Level Security + filtros user_id).
  */
-class SupabaseRestPlantStore {
+export class SupabaseRestPlantStore {
   constructor(
     private readonly baseUrl: string,
-    private readonly apiKey: string,
+    private readonly anonKey: string,
   ) {}
 
-  private headers(extra?: Record<string, string>): Record<string, string> {
+  private headers(
+    accessToken: string,
+    extra?: Record<string, string>,
+  ): Record<string, string> {
     return {
-      apikey: this.apiKey,
-      Authorization: `Bearer ${this.apiKey}`,
+      apikey: this.anonKey,
+      Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
       ...extra,
     };
@@ -274,7 +47,9 @@ class SupabaseRestPlantStore {
     return {
       id: String(row['id']),
       commonName: String(row['common_name']),
-      botanicalName: row['botanical_name'] ? String(row['botanical_name']) : undefined,
+      botanicalName: row['botanical_name']
+        ? String(row['botanical_name'])
+        : undefined,
       location: String(row['location']),
       roomCategory: String(row['room_category'] ?? 'Salón'),
       lightLevel: row['light_level'] as Plant['lightLevel'],
@@ -283,11 +58,17 @@ class SupabaseRestPlantStore {
       avatarKey: (row['avatar_key'] as Plant['avatarKey']) ?? 'monstera',
       wateringFrequencyDays: Number(row['watering_frequency_days'] ?? 7),
       fertilizingFrequencyDays: Number(row['fertilizing_frequency_days'] ?? 30),
-      lastWateredAt: normalizeIsoDate(String(row['last_watered_at'] ?? getTodayIsoDate())),
-      lastFertilizedAt: normalizeIsoDate(String(row['last_fertilized_at'] ?? getTodayIsoDate())),
+      lastWateredAt: normalizeIsoDate(
+        String(row['last_watered_at'] ?? getTodayIsoDate()),
+      ),
+      lastFertilizedAt: normalizeIsoDate(
+        String(row['last_fertilized_at'] ?? getTodayIsoDate()),
+      ),
       notes: row['notes'] ? String(row['notes']) : undefined,
       substrate: substrateRows
-        .sort((a, b) => Number(a['sort_order'] ?? 0) - Number(b['sort_order'] ?? 0))
+        .sort(
+          (a, b) => Number(a['sort_order'] ?? 0) - Number(b['sort_order'] ?? 0),
+        )
         .map((s) => ({
           id: String(s['id']),
           name: String(s['ingredient_name']),
@@ -296,16 +77,24 @@ class SupabaseRestPlantStore {
         })),
       careLogs: logRows
         .sort((a, b) =>
-          String(b['performed_at'] ?? '').localeCompare(String(a['performed_at'] ?? '')),
+          String(b['performed_at'] ?? '').localeCompare(
+            String(a['performed_at'] ?? ''),
+          ),
         )
         .map((l) => ({
           id: String(l['id']),
           plantId: String(l['plant_id']),
           type: l['care_type'] as CareLog['type'],
           performedAt: normalizeIsoDate(String(l['performed_at'])),
-          fertilizerName: l['fertilizer_name'] ? String(l['fertilizer_name']) : undefined,
-          pestOrIssue: l['pest_or_issue'] ? String(l['pest_or_issue']) : undefined,
-          productName: l['product_name'] ? String(l['product_name']) : undefined,
+          fertilizerName: l['fertilizer_name']
+            ? String(l['fertilizer_name'])
+            : undefined,
+          pestOrIssue: l['pest_or_issue']
+            ? String(l['pest_or_issue'])
+            : undefined,
+          productName: l['product_name']
+            ? String(l['product_name'])
+            : undefined,
           dosage: l['dosage'] ? String(l['dosage']) : undefined,
           notes: l['notes'] ? String(l['notes']) : undefined,
           createdAt: String(l['created_at'] ?? new Date().toISOString()),
@@ -315,10 +104,11 @@ class SupabaseRestPlantStore {
     };
   }
 
-  async listPlants(): Promise<Plant[]> {
+  async listPlants(auth: PlantAuthContext): Promise<Plant[]> {
+    const encodedUserId = encodeURIComponent(auth.userId);
     const res = await fetch(
-      `${this.baseUrl}/rest/v1/plants?select=*,substrate_components(*),care_logs(*)&order=created_at.desc`,
-      {headers: this.headers()},
+      `${this.baseUrl}/rest/v1/plants?user_id=eq.${encodedUserId}&select=*,substrate_components(*),care_logs(*)&order=created_at.desc`,
+      {headers: this.headers(auth.accessToken)},
     );
     if (!res.ok) {
       throw new Error(`Supabase listPlants error: ${res.status}`);
@@ -327,11 +117,12 @@ class SupabaseRestPlantStore {
     return rows.map((r) => this.mapRowToPlant(r));
   }
 
-  async getPlant(id: string): Promise<Plant | null> {
+  async getPlant(id: string, auth: PlantAuthContext): Promise<Plant | null> {
     const encodedId = encodeURIComponent(id);
+    const encodedUserId = encodeURIComponent(auth.userId);
     const res = await fetch(
-      `${this.baseUrl}/rest/v1/plants?id=eq.${encodedId}&select=*,substrate_components(*),care_logs(*)`,
-      {headers: this.headers()},
+      `${this.baseUrl}/rest/v1/plants?id=eq.${encodedId}&user_id=eq.${encodedUserId}&select=*,substrate_components(*),care_logs(*)`,
+      {headers: this.headers(auth.accessToken)},
     );
     if (!res.ok) {
       throw new Error(`Supabase getPlant error: ${res.status}`);
@@ -340,11 +131,15 @@ class SupabaseRestPlantStore {
     return rows[0] ? this.mapRowToPlant(rows[0]) : null;
   }
 
-  async createPlant(payload: CreatePlantPayload): Promise<Plant> {
+  async createPlant(
+    payload: CreatePlantPayload,
+    auth: PlantAuthContext,
+  ): Promise<Plant> {
     const res = await fetch(`${this.baseUrl}/rest/v1/plants`, {
       method: 'POST',
-      headers: this.headers({Prefer: 'return=representation'}),
+      headers: this.headers(auth.accessToken, {Prefer: 'return=representation'}),
       body: JSON.stringify({
+        user_id: auth.userId,
         common_name: payload.commonName,
         botanical_name: payload.botanicalName ?? null,
         location: payload.location,
@@ -367,9 +162,9 @@ class SupabaseRestPlantStore {
     const plantId = String(createdRows[0]['id']);
 
     if (payload.substrate.length > 0) {
-      await fetch(`${this.baseUrl}/rest/v1/substrate_components`, {
+      const subRes = await fetch(`${this.baseUrl}/rest/v1/substrate_components`, {
         method: 'POST',
-        headers: this.headers(),
+        headers: this.headers(auth.accessToken),
         body: JSON.stringify(
           payload.substrate.map((item, idx) => ({
             plant_id: plantId,
@@ -380,9 +175,37 @@ class SupabaseRestPlantStore {
           })),
         ),
       });
+      if (!subRes.ok) {
+        throw new Error(`Supabase createSubstrate error: ${subRes.status}`);
+      }
     }
 
-    const full = await this.getPlant(plantId);
+    const initialLogs: Record<string, unknown>[] = [];
+    if (payload.lastWateredAt) {
+      initialLogs.push({
+        plant_id: plantId,
+        care_type: 'watering',
+        performed_at: normalizeIsoDate(payload.lastWateredAt),
+        notes: 'Registro inicial de riego',
+      });
+    }
+    if (payload.lastFertilizedAt) {
+      initialLogs.push({
+        plant_id: plantId,
+        care_type: 'fertilizing',
+        performed_at: normalizeIsoDate(payload.lastFertilizedAt),
+        fertilizer_name: 'Registro inicial',
+      });
+    }
+    if (initialLogs.length > 0) {
+      await fetch(`${this.baseUrl}/rest/v1/care_logs`, {
+        method: 'POST',
+        headers: this.headers(auth.accessToken),
+        body: JSON.stringify(initialLogs),
+      });
+    }
+
+    const full = await this.getPlant(plantId, auth);
     if (!full) throw new Error('No se pudo recuperar la planta creada');
     return full;
   }
@@ -390,16 +213,29 @@ class SupabaseRestPlantStore {
   async updatePlant(
     id: string,
     payload: UpdatePlantPayload,
+    auth: PlantAuthContext,
   ): Promise<Plant | null> {
+    const existing = await this.getPlant(id, auth);
+    if (!existing) return null;
+
     const encodedId = encodeURIComponent(id);
+    const encodedUserId = encodeURIComponent(auth.userId);
     const patchBody: Record<string, unknown> = {};
     if (payload.commonName !== undefined) patchBody['common_name'] = payload.commonName;
-    if (payload.botanicalName !== undefined) patchBody['botanical_name'] = payload.botanicalName;
+    if (payload.botanicalName !== undefined) {
+      patchBody['botanical_name'] = payload.botanicalName ?? null;
+    }
     if (payload.location !== undefined) patchBody['location'] = payload.location;
-    if (payload.roomCategory !== undefined) patchBody['room_category'] = payload.roomCategory;
+    if (payload.roomCategory !== undefined) {
+      patchBody['room_category'] = payload.roomCategory;
+    }
     if (payload.lightLevel !== undefined) patchBody['light_level'] = payload.lightLevel;
-    if (payload.humidityPercent !== undefined) patchBody['humidity_percent'] = payload.humidityPercent;
-    if (payload.imageUrl !== undefined) patchBody['image_url'] = payload.imageUrl;
+    if (payload.humidityPercent !== undefined) {
+      patchBody['humidity_percent'] = payload.humidityPercent;
+    }
+    if (payload.imageUrl !== undefined) {
+      patchBody['image_url'] = payload.imageUrl ?? null;
+    }
     if (payload.avatarKey !== undefined) patchBody['avatar_key'] = payload.avatarKey;
     if (payload.wateringFrequencyDays !== undefined) {
       patchBody['watering_frequency_days'] = payload.wateringFrequencyDays;
@@ -407,61 +243,88 @@ class SupabaseRestPlantStore {
     if (payload.fertilizingFrequencyDays !== undefined) {
       patchBody['fertilizing_frequency_days'] = payload.fertilizingFrequencyDays;
     }
-    if (payload.notes !== undefined) patchBody['notes'] = payload.notes;
+    if (payload.notes !== undefined) patchBody['notes'] = payload.notes ?? null;
 
     if (Object.keys(patchBody).length > 0) {
-      const res = await fetch(`${this.baseUrl}/rest/v1/plants?id=eq.${encodedId}`, {
-        method: 'PATCH',
-        headers: this.headers(),
-        body: JSON.stringify(patchBody),
-      });
+      const res = await fetch(
+        `${this.baseUrl}/rest/v1/plants?id=eq.${encodedId}&user_id=eq.${encodedUserId}`,
+        {
+          method: 'PATCH',
+          headers: this.headers(auth.accessToken),
+          body: JSON.stringify(patchBody),
+        },
+      );
       if (!res.ok) throw new Error(`Supabase updatePlant error: ${res.status}`);
     }
 
     if (payload.substrate) {
-      await fetch(`${this.baseUrl}/rest/v1/substrate_components?plant_id=eq.${encodedId}`, {
-        method: 'DELETE',
-        headers: this.headers(),
-      });
+      const delSubRes = await fetch(
+        `${this.baseUrl}/rest/v1/substrate_components?plant_id=eq.${encodedId}`,
+        {
+          method: 'DELETE',
+          headers: this.headers(auth.accessToken),
+        },
+      );
+      if (!delSubRes.ok) {
+        throw new Error(`Supabase deleteSubstrate error: ${delSubRes.status}`);
+      }
       if (payload.substrate.length > 0) {
-        await fetch(`${this.baseUrl}/rest/v1/substrate_components`, {
-          method: 'POST',
-          headers: this.headers(),
-          body: JSON.stringify(
-            payload.substrate.map((item, idx) => ({
-              plant_id: id,
-              ingredient_name: item.name,
-              percentage: item.percentage,
-              color_hex: item.color,
-              sort_order: idx,
-            })),
-          ),
-        });
+        const insSubRes = await fetch(
+          `${this.baseUrl}/rest/v1/substrate_components`,
+          {
+            method: 'POST',
+            headers: this.headers(auth.accessToken),
+            body: JSON.stringify(
+              payload.substrate.map((item, idx) => ({
+                plant_id: id,
+                ingredient_name: item.name,
+                percentage: item.percentage,
+                color_hex: item.color,
+                sort_order: idx,
+              })),
+            ),
+          },
+        );
+        if (!insSubRes.ok) {
+          throw new Error(`Supabase insertSubstrate error: ${insSubRes.status}`);
+        }
       }
     }
 
-    return this.getPlant(id);
+    return this.getPlant(id, auth);
   }
 
-  async deletePlant(id: string): Promise<boolean> {
+  async deletePlant(id: string, auth: PlantAuthContext): Promise<boolean> {
+    const existing = await this.getPlant(id, auth);
+    if (!existing) return false;
+
     const encodedId = encodeURIComponent(id);
-    const res = await fetch(`${this.baseUrl}/rest/v1/plants?id=eq.${encodedId}`, {
-      method: 'DELETE',
-      headers: this.headers(),
-    });
+    const encodedUserId = encodeURIComponent(auth.userId);
+    const res = await fetch(
+      `${this.baseUrl}/rest/v1/plants?id=eq.${encodedId}&user_id=eq.${encodedUserId}`,
+      {
+        method: 'DELETE',
+        headers: this.headers(auth.accessToken),
+      },
+    );
     return res.ok;
   }
 
   async addCareLog(
     plantId: string,
     payload: CreateCareLogPayload,
+    auth: PlantAuthContext,
   ): Promise<Plant | null> {
+    const existing = await this.getPlant(plantId, auth);
+    if (!existing) return null;
+
     const encodedId = encodeURIComponent(plantId);
+    const encodedUserId = encodeURIComponent(auth.userId);
     const performedAt = normalizeIsoDate(payload.performedAt || getTodayIsoDate());
 
     const res = await fetch(`${this.baseUrl}/rest/v1/care_logs`, {
       method: 'POST',
-      headers: this.headers(),
+      headers: this.headers(auth.accessToken),
       body: JSON.stringify({
         plant_id: plantId,
         care_type: payload.type,
@@ -475,35 +338,90 @@ class SupabaseRestPlantStore {
     });
     if (!res.ok) throw new Error(`Supabase addCareLog error: ${res.status}`);
 
-    if (payload.type === 'watering' || payload.type === 'fertilizing') {
-      const col = payload.type === 'watering' ? 'last_watered_at' : 'last_fertilized_at';
-      await fetch(`${this.baseUrl}/rest/v1/plants?id=eq.${encodedId}`, {
-        method: 'PATCH',
-        headers: this.headers(),
-        body: JSON.stringify({[col]: performedAt}),
-      });
+    if (
+      (payload.type === 'watering' && performedAt >= existing.lastWateredAt) ||
+      (payload.type === 'fertilizing' && performedAt >= existing.lastFertilizedAt)
+    ) {
+      const col =
+        payload.type === 'watering' ? 'last_watered_at' : 'last_fertilized_at';
+      await fetch(
+        `${this.baseUrl}/rest/v1/plants?id=eq.${encodedId}&user_id=eq.${encodedUserId}`,
+        {
+          method: 'PATCH',
+          headers: this.headers(auth.accessToken),
+          body: JSON.stringify({[col]: performedAt}),
+        },
+      );
     }
 
-    return this.getPlant(plantId);
+    return this.getPlant(plantId, auth);
   }
 
-  async deleteCareLog(plantId: string, logId: string): Promise<Plant | null> {
+  async deleteCareLog(
+    plantId: string,
+    logId: string,
+    auth: PlantAuthContext,
+  ): Promise<Plant | null> {
+    const existing = await this.getPlant(plantId, auth);
+    if (!existing) return null;
+
+    const targetLog = existing.careLogs.find((l) => l.id === logId);
+    if (!targetLog) return null;
+
+    const encodedPlantId = encodeURIComponent(plantId);
+    const encodedLogId = encodeURIComponent(logId);
+    const encodedUserId = encodeURIComponent(auth.userId);
+
     const res = await fetch(
-      `${this.baseUrl}/rest/v1/care_logs?id=eq.${encodeURIComponent(logId)}`,
+      `${this.baseUrl}/rest/v1/care_logs?id=eq.${encodedLogId}&plant_id=eq.${encodedPlantId}`,
       {
         method: 'DELETE',
-        headers: this.headers(),
+        headers: this.headers(auth.accessToken),
       },
     );
     if (!res.ok) throw new Error(`Supabase deleteCareLog error: ${res.status}`);
-    return this.getPlant(plantId);
+
+    const updated = await this.getPlant(plantId, auth);
+    if (!updated) return null;
+
+    if (targetLog.type === 'watering' || targetLog.type === 'fertilizing') {
+      const latestWatering = updated.careLogs
+        .filter((l) => l.type === 'watering')
+        .map((l) => l.performedAt)
+        .sort((a, b) => b.localeCompare(a))[0];
+
+      const latestFertilizing = updated.careLogs
+        .filter((l) => l.type === 'fertilizing')
+        .map((l) => l.performedAt)
+        .sort((a, b) => b.localeCompare(a))[0];
+
+      const patch: Record<string, string> = {};
+      if (latestWatering && latestWatering !== updated.lastWateredAt) {
+        patch['last_watered_at'] = latestWatering;
+      }
+      if (latestFertilizing && latestFertilizing !== updated.lastFertilizedAt) {
+        patch['last_fertilized_at'] = latestFertilizing;
+      }
+
+      if (Object.keys(patch).length > 0) {
+        await fetch(
+          `${this.baseUrl}/rest/v1/plants?id=eq.${encodedPlantId}&user_id=eq.${encodedUserId}`,
+          {
+            method: 'PATCH',
+            headers: this.headers(auth.accessToken),
+            body: JSON.stringify(patch),
+          },
+        );
+        return this.getPlant(plantId, auth);
+      }
+    }
+
+    return updated;
   }
 }
 
-export function createPlantPersistence() {
-  const supabaseCfg = getSupabaseConfig();
-  if (supabaseCfg) {
-    return new SupabaseRestPlantStore(supabaseCfg.url, supabaseCfg.key);
-  }
-  return new LocalJsonPlantStore();
+export function createPlantPersistence(): SupabaseRestPlantStore | null {
+  const cfg = getSupabaseAuthConfig();
+  if (!cfg) return null;
+  return new SupabaseRestPlantStore(cfg.url, cfg.anonKey);
 }

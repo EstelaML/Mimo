@@ -2,12 +2,14 @@ import {isPlatformBrowser} from '@angular/common';
 import {HttpClient} from '@angular/common/http';
 import {
   computed,
+  effect,
   inject,
   Injectable,
   PLATFORM_ID,
   signal,
 } from '@angular/core';
 import {firstValueFrom} from 'rxjs';
+import {AuthService} from './auth.service';
 import {
   buildNextCareEvents,
   computePlantStatus,
@@ -22,6 +24,7 @@ import {
 export class PlantStoreService {
   private readonly http = inject(HttpClient);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly auth = inject(AuthService);
 
   private readonly _plants = signal<Plant[]>([]);
   private readonly _loading = signal<boolean>(false);
@@ -59,9 +62,23 @@ export class PlantStoreService {
   });
 
   constructor() {
-    if (isPlatformBrowser(this.platformId)) {
-      void this.loadPlants();
-    }
+    effect(() => {
+      const userId = this.auth.user()?.id ?? null;
+      if (!isPlatformBrowser(this.platformId)) return;
+
+      if (userId) {
+        void this.loadPlants(true);
+      } else {
+        this.clearState();
+      }
+    });
+  }
+
+  clearState(): void {
+    this._plants.set([]);
+    this._loaded.set(false);
+    this._loading.set(false);
+    this._error.set(null);
   }
 
   getPlantById(id: string): Plant | undefined {
@@ -85,6 +102,10 @@ export class PlantStoreService {
 
   async loadPlants(force = false): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;
+    if (!this.auth.isAuthenticated()) {
+      this.clearState();
+      return;
+    }
     if (this._loading() || (this._loaded() && !force)) return;
 
     this._loading.set(true);

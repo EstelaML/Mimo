@@ -46,21 +46,23 @@ cd <carpeta-del-proyecto>
 npm install
 ```
 
-### 2. Variables de entorno (opcional)
+### 2. Configuración de Supabase y Autenticación (Obligatoria para cuentas)
 
-Por defecto, la aplicación funciona sin configuración adicional utilizando almacenamiento local en JSON con 5 plantas de ejemplo.  
-Si deseas persistir los datos en **Supabase**:
+Cada usuario tiene su propio jardín privado mediante **Supabase Auth** (correo/contraseña y Google OAuth) y políticas **Row Level Security (RLS)**.
 
-1. Crea un archivo `.env` a partir de `.env.example`:
+1. Crea un archivo `.env` a partir de `.env.example` (o configura las variables en Secrets / Vercel):
    ```bash
    cp .env.example .env
    ```
-2. Ejecuta el script `supabase/001_initial_schema.sql` en el SQL Editor de tu proyecto Supabase.
-3. Añade tus credenciales en `.env`:
+2. Añade tus credenciales de Supabase:
    ```env
    SUPABASE_URL="https://tu-proyecto.supabase.co"
-   SUPABASE_ANON_KEY="tu-clave-anon-o-service-role"
+   SUPABASE_ANON_KEY="tu-clave-anon"
    ```
+3. En el **SQL Editor** de tu proyecto Supabase ejecuta:
+   - `supabase/001_initial_schema.sql` (para instalaciones nuevas), o
+   - `supabase/002_auth_rls.sql` (si ya habías ejecutado la versión inicial).
+4. En **Authentication → Providers** de Supabase habilita **Email** y **Google**, y añade `<TU_URL>/auth/callback` en **Authentication → URL Configuration → Redirect URLs**.
 
 ### 3. Comandos disponibles
 
@@ -75,7 +77,7 @@ Si deseas persistir los datos en **Supabase**:
 
 ### 4. Despliegue en Vercel
 
-El proyecto incluye `vercel.json` y `api/index.mjs` preconfigurados para ejecutar `npm run build` y servir la aplicación SSR junto con las rutas `/api/*`. Solo es necesario importar el repositorio en Vercel (y añadir `SUPABASE_URL` / `SUPABASE_ANON_KEY` en las variables de entorno del proyecto si se utiliza Supabase).
+El proyecto incluye `vercel.json` y `api/index.mjs` preconfigurados para ejecutar `npm run build` y servir la aplicación SSR junto con las rutas `/api/*`. Solo es necesario importar el repositorio en Vercel y añadir `SUPABASE_URL` y `SUPABASE_ANON_KEY` en las variables de entorno del proyecto.
 
 ---
 
@@ -88,28 +90,35 @@ El proyecto incluye `vercel.json` y `api/index.mjs` preconfigurados para ejecuta
 │   ├── favicon.ico
 │   └── mimo-256.ico                       # Icono y favicon oficial de Mimo
 ├── supabase/
-│   └── 001_initial_schema.sql             # Esquema PostgreSQL, enums, triggers y políticas RLS
+│   ├── 001_initial_schema.sql             # Esquema PostgreSQL, enums, triggers y RLS por usuario
+│   └── 002_auth_rls.sql                   # Migración para añadir user_id y RLS en BD existentes
 ├── src/
 │   ├── index.html                         # Shell HTML principal, fuentes y metadatos
 │   ├── styles.css                         # Estilos globales, Tailwind CSS v4 y variantes de tema
 │   ├── main.ts                            # Arranque de Angular en navegador
 │   ├── main.server.ts                     # Arranque de Angular en servidor SSR
-│   ├── server.ts                          # Servidor Express: endpoints REST /api/* y motor SSR
+│   ├── server.ts                          # Servidor Express: Auth, API protegida /api/* y SSR
 │   ├── server/
-│   │   ├── plant-persistence.ts           # Adaptador dual (Supabase REST / almacén JSON local)
-│   │   └── seed-plants.ts                 # Colección inicial de plantas de interior
+│   │   ├── plant-persistence.ts           # Adaptador Supabase REST aislado por user_id + JWT
+│   │   └── supabase-auth.ts               # Cliente GoTrue (login, registro, refresh, Google PKCE)
 │   ├── assets/images/                     # Fotografías botánicas incluidas por defecto
 │   └── app/
-│       ├── app.ts / app.html              # Componente raíz, cabecera, navegación móvil y toasts
-│       ├── app.routes.ts                  # Definición de rutas (Mis Plantas, Calendario, Añadir, Ficha)
-│       ├── app.config.ts                  # Configuración del cliente (Router, HttpClient)
+│       ├── app.ts / app.html              # Componente raíz, cabecera, usuario y navegación móvil
+│       ├── app.routes.ts                  # Rutas protegidas (authGuard) y acceso (/login)
+│       ├── app.config.ts                  # Configuración del cliente (Router, HttpClient + Interceptor)
 │       ├── app.config.server.ts           # Configuración específica de SSR
-│       ├── core/services/
-│       │   ├── plant-store.service.ts     # Estado global con Signals, CRUD API y compresión de fotos
-│       │   └── theme.service.ts           # Gestión del modo claro/oscuro persistente
+│       ├── core/
+│       │   ├── guards/auth.guard.ts       # Protección de rutas privadas y de invitados
+│       │   ├── interceptors/auth.interceptor.ts # Inyección de Bearer JWT y renovación automática
+│       │   └── services/
+│       │       ├── auth.service.ts        # Estado de sesión en memoria y popup OAuth Google
+│       │       ├── plant-store.service.ts # Estado global con Signals y CRUD por usuario
+│       │       └── theme.service.ts       # Gestión del modo claro/oscuro persistente
 │       ├── domain/models/
+│       │   ├── auth.model.ts              # Modelos de usuario y sesión
 │       │   └── plant.model.ts             # Modelos, cálculo de urgencias, sustratos y calendario
 │       ├── features/
+│       │   ├── login/                     # Acceso y registro con Google o correo/contraseña
 │       │   ├── plants-list/               # Panel "Mis Plantas" con cuadrícula, buscador y filtros
 │       │   ├── plant-detail/              # Ficha detallada: parámetros, sustrato y bitácora
 │       │   ├── care-calendar/             # Calendario mensual y lista semanal accionable
