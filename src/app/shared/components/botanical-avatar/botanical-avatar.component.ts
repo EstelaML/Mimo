@@ -7,7 +7,7 @@ import {AvatarKey} from '../../../domain/models/plant.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#EFEAE0] via-[#E8E2D5] to-[#DFD9CC] text-[#1F5C4D] dark:from-[#1B2421] dark:via-[#212B27] dark:to-[#17201D] dark:text-[#6CD4B2]"
+      class="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#EFEAE0] via-[#E8E2D5] to-[#DFD9CC] text-[#1F5C4D] dark:from-[#0B100F] dark:via-[#0E1412] dark:to-[#080B0A] dark:text-[#6CD4B2]"
       [attr.aria-label]="alt()"
       role="img"
     >

@@ -38,7 +38,7 @@ import {
         </div>
 
         <div
-          class="flex h-4 w-full overflow-hidden rounded-full bg-[#ECE7DC] p-0.5 dark:bg-[#242D2A]"
+          class="flex h-4 w-full overflow-hidden rounded-full bg-[#ECE7DC] p-0.5 dark:bg-[#141A18]"
           role="img"
           aria-label="Gráfico apilado de composición del sustrato"
         >
@@ -60,7 +60,7 @@ import {
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
           @for (item of activeList(); track item.id) {
             <div
-              class="flex items-center justify-between border-b border-[#ECE7DC] py-2 text-sm dark:border-[#2B3532]"
+              class="flex items-center justify-between border-b border-[#ECE7DC] py-2 text-sm dark:border-[#1D2522]"
             >
               <div class="flex items-center gap-2.5 min-w-0">
                 <span
@@ -86,7 +86,7 @@ import {
             <button
               type="button"
               (click)="startEdit()"
-              class="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2 text-sm font-medium text-[#1F5C4D] transition-colors hover:bg-[#F1ECE1] whitespace-nowrap shrink-0 dark:border-[#2B3532] dark:bg-[#222B28] dark:text-[#6CD4B2] dark:hover:bg-[#2B3532]"
+              class="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2 text-sm font-medium text-[#1F5C4D] transition-colors hover:bg-[#F1ECE1] whitespace-nowrap shrink-0 dark:border-[#1D2522] dark:bg-[#141A18] dark:text-[#6CD4B2] dark:hover:bg-[#1D2522]"
             >
               <mat-icon class="!text-[18px] !w-[18px] !h-[18px] leading-none" aria-hidden="true">tune</mat-icon>
               <span>Editar mezcla de sustrato</span>
@@ -98,7 +98,7 @@ import {
         <div class="space-y-3 pt-1">
           @for (item of draft(); track item.id; let idx = $index) {
             <div
-              class="flex flex-col gap-2 rounded-xl border border-[#E2DDD2] bg-[#F6F3EC] p-3 dark:border-[#2B3532] dark:bg-[#141A19] sm:flex-row sm:items-center"
+              class="flex flex-col gap-2 rounded-xl border border-[#E2DDD2] bg-[#F6F3EC] p-3 dark:border-[#1D2522] dark:bg-[#0A0D0C] sm:flex-row sm:items-center"
             >
               <div class="flex items-center gap-2 flex-1 min-w-0">
                 <span
@@ -115,7 +115,7 @@ import {
                   [ngModel]="item.name"
                   (ngModelChange)="updateName(idx, $event)"
                   placeholder="Ej. Fibra de coco"
-                  class="w-full min-w-0 rounded-lg border border-[#DDD7C9] bg-[#FCFBF7] px-3 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                  class="w-full min-w-0 rounded-lg border border-[#DDD7C9] bg-[#FCFBF7] px-3 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                 />
               </div>
 
@@ -124,7 +124,7 @@ import {
                   <button
                     type="button"
                     (click)="stepPercentage(idx, -5)"
-                    class="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DDD7C9] bg-[#FCFBF7] text-sm font-semibold text-[#19221F] hover:bg-[#EDE8DC] dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:hover:bg-[#2B3532]"
+                    class="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DDD7C9] bg-[#FCFBF7] text-sm font-semibold text-[#19221F] hover:bg-[#EDE8DC] dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:hover:bg-[#1D2522]"
                     aria-label="Restar 5 por ciento"
                   >
                     -
@@ -140,7 +140,7 @@ import {
                       max="100"
                       [ngModel]="item.percentage"
                       (ngModelChange)="updatePercentage(idx, $event)"
-                      class="w-full rounded-lg border border-[#DDD7C9] bg-[#FCFBF7] py-1.5 pl-2.5 pr-6 text-right font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                      class="w-full rounded-lg border border-[#DDD7C9] bg-[#FCFBF7] py-1.5 pl-2.5 pr-6 text-right font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                     />
                     <span
                       class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[#5A635D] dark:text-[#9EA8A3]"
@@ -150,7 +150,7 @@ import {
                   <button
                     type="button"
                     (click)="stepPercentage(idx, 5)"
-                    class="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DDD7C9] bg-[#FCFBF7] text-sm font-semibold text-[#19221F] hover:bg-[#EDE8DC] dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:hover:bg-[#2B3532]"
+                    class="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DDD7C9] bg-[#FCFBF7] text-sm font-semibold text-[#19221F] hover:bg-[#EDE8DC] dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:hover:bg-[#1D2522]"
                     aria-label="Sumar 5 por ciento"
                   >
                     +
@@ -176,7 +176,7 @@ import {
             <button
               type="button"
               (click)="addIngredient('')"
-              class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-dashed border-[#B9B2A2] bg-[#FCFBF7] px-3 py-1.5 text-xs font-medium text-[#1F5C4D] hover:bg-[#EDE8DC] whitespace-nowrap shrink-0 dark:border-[#3A4742] dark:bg-[#1A211F] dark:text-[#6CD4B2] dark:hover:bg-[#222B28]"
+              class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-dashed border-[#B9B2A2] bg-[#FCFBF7] px-3 py-1.5 text-xs font-medium text-[#1F5C4D] hover:bg-[#EDE8DC] whitespace-nowrap shrink-0 dark:border-[#2E3A36] dark:bg-[#0E1211] dark:text-[#6CD4B2] dark:hover:bg-[#141A18]"
             >
               <mat-icon class="!text-[16px] !w-4 !h-4 leading-none" aria-hidden="true">add</mat-icon>
               <span>Añadir componente</span>
@@ -186,7 +186,7 @@ import {
               <button
                 type="button"
                 (click)="addIngredient(preset)"
-                class="min-h-[36px] rounded-lg border border-[#E2DDD2] bg-[#FCFBF7] px-2.5 py-1 text-xs text-[#5A635D] transition-colors hover:border-[#1F5C4D] hover:text-[#1F5C4D] whitespace-nowrap shrink-0 dark:border-[#2B3532] dark:bg-[#222B28] dark:text-[#9EA8A3] dark:hover:border-[#6CD4B2] dark:hover:text-[#6CD4B2]"
+                class="min-h-[36px] rounded-lg border border-[#E2DDD2] bg-[#FCFBF7] px-2.5 py-1 text-xs text-[#5A635D] transition-colors hover:border-[#1F5C4D] hover:text-[#1F5C4D] whitespace-nowrap shrink-0 dark:border-[#1D2522] dark:bg-[#141A18] dark:text-[#9EA8A3] dark:hover:border-[#6CD4B2] dark:hover:text-[#6CD4B2]"
               >
                 + {{ preset }}
               </button>
@@ -227,7 +227,7 @@ import {
               <button
                 type="button"
                 (click)="autoBalance()"
-                class="min-h-[36px] self-start rounded-lg border border-[#C85A3B]/45 bg-[#FCFBF7] px-3 py-1.5 text-xs font-medium text-[#A64227] hover:bg-[#FFF5F2] whitespace-nowrap shrink-0 dark:border-[#E88367]/45 dark:bg-[#222B28] dark:text-[#F29D85] dark:hover:bg-[#2C1A16] sm:self-auto"
+                class="min-h-[36px] self-start rounded-lg border border-[#C85A3B]/45 bg-[#FCFBF7] px-3 py-1.5 text-xs font-medium text-[#A64227] hover:bg-[#FFF5F2] whitespace-nowrap shrink-0 dark:border-[#E88367]/45 dark:bg-[#141A18] dark:text-[#F29D85] dark:hover:bg-[#1E100D] sm:self-auto"
               >
                 Ajustar al 100%
               </button>
@@ -239,7 +239,7 @@ import {
               <button
                 type="button"
                 (click)="cancelEdit()"
-                class="min-h-[42px] rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2 text-sm font-medium text-[#5A635D] hover:bg-[#EDE8DC] whitespace-nowrap shrink-0 dark:border-[#2B3532] dark:bg-[#222B28] dark:text-[#9EA8A3] dark:hover:bg-[#2B3532]"
+                class="min-h-[42px] rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2 text-sm font-medium text-[#5A635D] hover:bg-[#EDE8DC] whitespace-nowrap shrink-0 dark:border-[#1D2522] dark:bg-[#141A18] dark:text-[#9EA8A3] dark:hover:bg-[#1D2522]"
               >
                 Cancelar
               </button>

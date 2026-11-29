@@ -31,7 +31,7 @@ interface PlantCardItem {
     <section class="space-y-6 pb-8">
       <!-- Encabezado editorial limpio -->
       <div
-        class="flex flex-col gap-4 border-b border-[#E2DDD2] pb-5 dark:border-[#2B3532] sm:flex-row sm:items-end sm:justify-between"
+        class="flex flex-col gap-4 border-b border-[#E2DDD2] pb-5 dark:border-[#1D2522] sm:flex-row sm:items-end sm:justify-between"
       >
         <div>
           <h1
@@ -79,7 +79,7 @@ interface PlantCardItem {
             [ngModel]="searchQuery()"
             (ngModelChange)="searchQuery.set($event)"
             placeholder="Buscar por nombre o especie..."
-            class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] py-2.5 pl-11 pr-4 text-sm text-[#19221F] placeholder:text-[#7F8782] focus:border-[#1F5C4D] focus:outline-none dark:border-[#2B3532] dark:bg-[#1A211F] dark:text-[#F1EFEA] dark:placeholder:text-[#6F7B75] dark:focus:border-[#6CD4B2]"
+            class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] py-2.5 pl-11 pr-4 text-sm text-[#19221F] placeholder:text-[#7F8782] focus:border-[#1F5C4D] focus:outline-none dark:border-[#1D2522] dark:bg-[#0E1211] dark:text-[#F1EFEA] dark:placeholder:text-[#6F7B75] dark:focus:border-[#6CD4B2]"
           />
         </div>
 
@@ -97,12 +97,12 @@ interface PlantCardItem {
             [class.dark:bg-[#2C7A63]]="selectedRoom() === 'Todas'"
             [class.text-white]="selectedRoom() === 'Todas'"
             [class.bg-[#FCFBF7]]="selectedRoom() !== 'Todas'"
-            [class.dark:bg-[#1A211F]]="selectedRoom() !== 'Todas'"
+            [class.dark:bg-[#0E1211]]="selectedRoom() !== 'Todas'"
             [class.text-[#5A635D]]="selectedRoom() !== 'Todas'"
             [class.dark:text-[#9EA8A3]]="selectedRoom() !== 'Todas'"
             [class.border]="selectedRoom() !== 'Todas'"
             [class.border-[#E2DDD2]]="selectedRoom() !== 'Todas'"
-            [class.dark:border-[#2B3532]]="selectedRoom() !== 'Todas'"
+            [class.dark:border-[#1D2522]]="selectedRoom() !== 'Todas'"
           >
             Todas
           </button>
@@ -116,12 +116,12 @@ interface PlantCardItem {
               [class.dark:bg-[#2C7A63]]="selectedRoom() === room"
               [class.text-white]="selectedRoom() === room"
               [class.bg-[#FCFBF7]]="selectedRoom() !== room"
-              [class.dark:bg-[#1A211F]]="selectedRoom() !== room"
+              [class.dark:bg-[#0E1211]]="selectedRoom() !== room"
               [class.text-[#5A635D]]="selectedRoom() !== room"
               [class.dark:text-[#9EA8A3]]="selectedRoom() !== room"
               [class.border]="selectedRoom() !== room"
               [class.border-[#E2DDD2]]="selectedRoom() !== room"
-              [class.dark:border-[#2B3532]]="selectedRoom() !== room"
+              [class.dark:border-[#1D2522]]="selectedRoom() !== room"
             >
               {{ room }}
             </button>
@@ -132,14 +132,14 @@ interface PlantCardItem {
       <!-- Estado de error -->
       @if (store.error()) {
         <div
-          class="flex flex-col items-start justify-between gap-3 rounded-2xl border border-[#C85A3B]/45 bg-[#FCFBF7] p-5 dark:border-[#E88367]/45 dark:bg-[#1A211F] sm:flex-row sm:items-center"
+          class="flex flex-col items-start justify-between gap-3 rounded-2xl border border-[#C85A3B]/45 bg-[#FCFBF7] p-5 dark:border-[#E88367]/45 dark:bg-[#0E1211] sm:flex-row sm:items-center"
           role="alert"
         >
           <p class="text-sm text-[#A64227] dark:text-[#F29D85]">{{ store.error() }}</p>
           <button
             type="button"
             (click)="store.loadPlants(true)"
-            class="min-h-[40px] rounded-xl border border-[#C85A3B] px-4 py-2 text-xs font-medium text-[#A64227] hover:bg-[#FFF5F2] dark:border-[#E88367] dark:text-[#F29D85] dark:hover:bg-[#2C1A16]"
+            class="min-h-[40px] rounded-xl border border-[#C85A3B] px-4 py-2 text-xs font-medium text-[#A64227] hover:bg-[#FFF5F2] dark:border-[#E88367] dark:text-[#F29D85] dark:hover:bg-[#1E100D]"
           >
             Reintentar
           </button>
@@ -151,13 +151,13 @@ interface PlantCardItem {
         <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           @for (item of [1, 2, 3]; track item) {
             <div
-              class="overflow-hidden rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] dark:border-[#2B3532] dark:bg-[#1A211F]"
+              class="overflow-hidden rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] dark:border-[#1D2522] dark:bg-[#0E1211]"
             >
-              <div class="aspect-[4/3] animate-pulse bg-[#EAE5D9] dark:bg-[#242D2A]"></div>
+              <div class="aspect-[4/3] animate-pulse bg-[#EAE5D9] dark:bg-[#141A18]"></div>
               <div class="space-y-3 p-5">
-                <div class="h-6 w-2/3 animate-pulse rounded bg-[#EAE5D9] dark:bg-[#242D2A]"></div>
-                <div class="h-4 w-1/2 animate-pulse rounded bg-[#EAE5D9] dark:bg-[#242D2A]"></div>
-                <div class="h-4 w-full animate-pulse rounded bg-[#EAE5D9] dark:bg-[#242D2A]"></div>
+                <div class="h-6 w-2/3 animate-pulse rounded bg-[#EAE5D9] dark:bg-[#141A18]"></div>
+                <div class="h-4 w-1/2 animate-pulse rounded bg-[#EAE5D9] dark:bg-[#141A18]"></div>
+                <div class="h-4 w-full animate-pulse rounded bg-[#EAE5D9] dark:bg-[#141A18]"></div>
               </div>
             </div>
           }
@@ -165,7 +165,7 @@ interface PlantCardItem {
       } @else if (filteredCards().length === 0) {
         <!-- Estado vacío -->
         <div
-          class="flex flex-col items-center justify-center rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] px-6 py-14 text-center dark:border-[#2B3532] dark:bg-[#1A211F]"
+          class="flex flex-col items-center justify-center rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] px-6 py-14 text-center dark:border-[#1D2522] dark:bg-[#0E1211]"
         >
           <mat-icon
             class="mb-3 !text-[40px] !w-10 !h-10 leading-none text-[#C85A3B] dark:text-[#E88367]"
@@ -193,7 +193,7 @@ interface PlantCardItem {
               <button
                 type="button"
                 (click)="clearFilters()"
-                class="min-h-[44px] rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2 text-sm font-medium text-[#1F5C4D] hover:bg-[#EDE8DC] dark:border-[#2B3532] dark:bg-[#222B28] dark:text-[#6CD4B2] dark:hover:bg-[#2B3532]"
+                class="min-h-[44px] rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2 text-sm font-medium text-[#1F5C4D] hover:bg-[#EDE8DC] dark:border-[#1D2522] dark:bg-[#141A18] dark:text-[#6CD4B2] dark:hover:bg-[#1D2522]"
               >
                 Limpiar filtros
               </button>
@@ -212,10 +212,10 @@ interface PlantCardItem {
           @for (item of filteredCards(); track item.plant.id) {
             <a
               [routerLink]="['/plantas', item.plant.id]"
-              class="group flex flex-col overflow-hidden rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] transition-colors duration-200 hover:border-[#C85A3B]/65 dark:border-[#2B3532] dark:bg-[#1A211F] dark:hover:border-[#6CD4B2]/55"
+              class="group flex flex-col overflow-hidden rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] transition-colors duration-200 hover:border-[#C85A3B]/65 dark:border-[#1D2522] dark:bg-[#0E1211] dark:hover:border-[#6CD4B2]/55"
             >
               <!-- Foto o avatar botánico -->
-              <div class="relative aspect-[4/3] w-full overflow-hidden bg-[#ECE7DC] dark:bg-[#1E2724]">
+              <div class="relative aspect-[4/3] w-full overflow-hidden bg-[#ECE7DC] dark:bg-[#101514]">
                 @if (item.plant.imageUrl && !failedImages()[item.plant.id]) {
                   <img
                     [src]="item.plant.imageUrl"
@@ -262,7 +262,7 @@ interface PlantCardItem {
 
                 <!-- Estado próximo (con icono + texto, nunca solo color) -->
                 <div
-                  class="mt-4 flex items-center justify-between border-t border-[#ECE7DC] pt-3.5 dark:border-[#2B3532]"
+                  class="mt-4 flex items-center justify-between border-t border-[#ECE7DC] pt-3.5 dark:border-[#1D2522]"
                 >
                   <div
                     class="flex items-center gap-1.5 text-xs font-semibold tabular-nums"

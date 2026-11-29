@@ -75,7 +75,7 @@ type LogFilter = 'all' | CareLogType;
               <button
                 type="button"
                 (click)="confirmingDelete.set(false)"
-                class="min-h-[36px] rounded-lg border border-[#DDD7C9] bg-[#FCFBF7] px-3 py-1.5 text-xs font-medium text-[#5A635D] dark:border-[#2B3532] dark:bg-[#222B28] dark:text-[#9EA8A3]"
+                class="min-h-[36px] rounded-lg border border-[#DDD7C9] bg-[#FCFBF7] px-3 py-1.5 text-xs font-medium text-[#5A635D] dark:border-[#1D2522] dark:bg-[#141A18] dark:text-[#9EA8A3]"
               >
                 Cancelar
               </button>
@@ -85,13 +85,13 @@ type LogFilter = 'all' | CareLogType;
       </div>
 
       @if (loadingDetail()) {
-        <div class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-8 dark:border-[#2B3532] dark:bg-[#1A211F]">
-          <div class="h-8 w-1/3 animate-pulse rounded bg-[#EAE5D9] dark:bg-[#242D2A]"></div>
-          <div class="mt-4 h-4 w-1/2 animate-pulse rounded bg-[#EAE5D9] dark:bg-[#242D2A]"></div>
+        <div class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-8 dark:border-[#1D2522] dark:bg-[#0E1211]">
+          <div class="h-8 w-1/3 animate-pulse rounded bg-[#EAE5D9] dark:bg-[#141A18]"></div>
+          <div class="mt-4 h-4 w-1/2 animate-pulse rounded bg-[#EAE5D9] dark:bg-[#141A18]"></div>
         </div>
       } @else if (!plant(); as _notFound) {
         <div
-          class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] px-6 py-12 text-center dark:border-[#2B3532] dark:bg-[#1A211F]"
+          class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] px-6 py-12 text-center dark:border-[#1D2522] dark:bg-[#0E1211]"
         >
           <h1 class="text-2xl font-semibold text-[#19221F] dark:text-[#F1EFEA]">
             Planta no encontrada
@@ -112,9 +112,9 @@ type LogFilter = 'all' | CareLogType;
 
         <!-- Cabecera + Acciones Rápidas -->
         <section
-          class="overflow-hidden rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] dark:border-[#2B3532] dark:bg-[#1A211F] lg:grid lg:grid-cols-[360px_1fr] lg:items-stretch"
+          class="overflow-hidden rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] dark:border-[#1D2522] dark:bg-[#0E1211] lg:grid lg:grid-cols-[360px_1fr] lg:items-stretch"
         >
-          <div class="relative aspect-[4/3] w-full bg-[#ECE7DC] dark:bg-[#1E2724] lg:aspect-auto lg:h-full lg:min-h-[280px]">
+          <div class="relative aspect-[4/3] w-full bg-[#ECE7DC] dark:bg-[#101514] lg:aspect-auto lg:h-full lg:min-h-[280px]">
             @if (p.imageUrl && !imageBroken()) {
               <img
                 [src]="p.imageUrl"
@@ -132,7 +132,7 @@ type LogFilter = 'all' | CareLogType;
 
             <label
               for="detail-photo-upload"
-              class="absolute bottom-3 right-3 inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#FCFBF7]/95 px-3 py-1.5 text-xs font-medium text-[#19221F] shadow-sm backdrop-blur-sm transition-colors hover:bg-white dark:bg-[#1A211F]/90 dark:text-[#F1EFEA] dark:hover:bg-[#222B28]"
+              class="absolute bottom-3 right-3 inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#FCFBF7]/95 px-3 py-1.5 text-xs font-medium text-[#19221F] shadow-sm backdrop-blur-sm transition-colors hover:bg-white dark:bg-[#0E1211]/90 dark:text-[#F1EFEA] dark:hover:bg-[#141A18]"
             >
               <mat-icon class="!text-[16px] !w-4 !h-4 leading-none" aria-hidden="true">photo_camera</mat-icon>
               <span>Cambiar foto</span>
@@ -197,7 +197,7 @@ type LogFilter = 'all' | CareLogType;
               </div>
 
               <div
-                class="mt-4 grid grid-cols-2 gap-4 border-t border-[#ECE7DC] pt-4 text-sm dark:border-[#2B3532] sm:max-w-lg"
+                class="mt-4 grid grid-cols-2 gap-4 border-t border-[#ECE7DC] pt-4 text-sm dark:border-[#1D2522] sm:max-w-lg"
               >
                 <div>
                   <span class="block text-xs text-[#5A635D] dark:text-[#9EA8A3]">Próximo riego</span>
@@ -215,7 +215,7 @@ type LogFilter = 'all' | CareLogType;
             </div>
 
             <!-- Botones de acción rápida en la parte superior -->
-            <div class="mt-6 flex flex-wrap gap-2.5 border-t border-[#ECE7DC] pt-5 dark:border-[#2B3532]">
+            <div class="mt-6 flex flex-wrap gap-2.5 border-t border-[#ECE7DC] pt-5 dark:border-[#1D2522]">
               <button
                 type="button"
                 [disabled]="actionBusy()"
@@ -229,7 +229,7 @@ type LogFilter = 'all' | CareLogType;
               <button
                 type="button"
                 (click)="openLogModal('fertilizing')"
-                class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2.5 text-sm font-medium text-[#19221F] transition-colors hover:border-[#C67D2E] hover:text-[#9E601D] whitespace-nowrap shrink-0 dark:border-[#2B3532] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:hover:border-[#E5A44D] dark:hover:text-[#E5A44D]"
+                class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2.5 text-sm font-medium text-[#19221F] transition-colors hover:border-[#C67D2E] hover:text-[#9E601D] whitespace-nowrap shrink-0 dark:border-[#1D2522] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:hover:border-[#E5A44D] dark:hover:text-[#E5A44D]"
               >
                 <mat-icon class="!text-[18px] !w-[18px] !h-[18px] leading-none text-[#C67D2E] dark:text-[#E5A44D]" aria-hidden="true">spa</mat-icon>
                 <span>Registrar Fertilización</span>
@@ -238,7 +238,7 @@ type LogFilter = 'all' | CareLogType;
               <button
                 type="button"
                 (click)="openLogModal('medication')"
-                class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2.5 text-sm font-medium text-[#19221F] transition-colors hover:border-[#C85A3B] hover:text-[#C85A3B] whitespace-nowrap shrink-0 dark:border-[#2B3532] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:hover:border-[#E88367] dark:hover:text-[#E88367]"
+                class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2.5 text-sm font-medium text-[#19221F] transition-colors hover:border-[#C85A3B] hover:text-[#C85A3B] whitespace-nowrap shrink-0 dark:border-[#1D2522] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:hover:border-[#E88367] dark:hover:text-[#E88367]"
               >
                 <mat-icon class="!text-[18px] !w-[18px] !h-[18px] leading-none text-[#C85A3B] dark:text-[#E88367]" aria-hidden="true">healing</mat-icon>
                 <span>Registrar Medicación</span>
@@ -248,8 +248,8 @@ type LogFilter = 'all' | CareLogType;
         </section>
 
         <!-- Parámetros Ambientales y Frecuencias -->
-        <section class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#2B3532] dark:bg-[#1A211F] sm:p-8">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE7DC] pb-4 dark:border-[#2B3532]">
+        <section class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#1D2522] dark:bg-[#0E1211] sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE7DC] pb-4 dark:border-[#1D2522]">
             <div>
               <h2 class="text-xl font-semibold text-[#19221F] dark:text-[#F1EFEA]">
                 Parámetros Ambientales y Frecuencias
@@ -263,7 +263,7 @@ type LogFilter = 'all' | CareLogType;
               <button
                 type="button"
                 (click)="startEditEnv()"
-                class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2 text-xs font-medium text-[#1F5C4D] hover:bg-[#EDE8DC] whitespace-nowrap shrink-0 dark:border-[#2B3532] dark:bg-[#222B28] dark:text-[#6CD4B2] dark:hover:bg-[#2B3532]"
+                class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2 text-xs font-medium text-[#1F5C4D] hover:bg-[#EDE8DC] whitespace-nowrap shrink-0 dark:border-[#1D2522] dark:bg-[#141A18] dark:text-[#6CD4B2] dark:hover:bg-[#1D2522]"
               >
                 <mat-icon class="!text-[16px] !w-4 !h-4 leading-none" aria-hidden="true">edit</mat-icon>
                 <span>Editar parámetros</span>
@@ -307,7 +307,7 @@ type LogFilter = 'all' | CareLogType;
             </div>
 
             @if (p.notes) {
-              <div class="mt-5 border-t border-[#ECE7DC] pt-4 text-sm text-[#5A635D] dark:border-[#2B3532] dark:text-[#9EA8A3]">
+              <div class="mt-5 border-t border-[#ECE7DC] pt-4 text-sm text-[#5A635D] dark:border-[#1D2522] dark:text-[#9EA8A3]">
                 <span class="font-medium text-[#19221F] dark:text-[#F1EFEA]">Notas de cultivo:</span>
                 {{ p.notes }}
               </div>
@@ -330,7 +330,7 @@ type LogFilter = 'all' | CareLogType;
                   type="text"
                   required
                   [(ngModel)]="envForm.location"
-                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                 />
               </div>
 
@@ -345,7 +345,7 @@ type LogFilter = 'all' | CareLogType;
                   id="edit-room"
                   name="roomCategory"
                   [(ngModel)]="envForm.roomCategory"
-                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                 >
                   @for (room of roomCategories; track room) {
                     <option [value]="room">{{ room }}</option>
@@ -364,7 +364,7 @@ type LogFilter = 'all' | CareLogType;
                   id="edit-light"
                   name="lightLevel"
                   [(ngModel)]="envForm.lightLevel"
-                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                 >
                   @for (level of lightLevels; track level) {
                     <option [value]="level">{{ level }}</option>
@@ -387,7 +387,7 @@ type LogFilter = 'all' | CareLogType;
                   max="100"
                   required
                   [(ngModel)]="envForm.humidityPercent"
-                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                 />
               </div>
 
@@ -406,7 +406,7 @@ type LogFilter = 'all' | CareLogType;
                   max="120"
                   required
                   [(ngModel)]="envForm.wateringFrequencyDays"
-                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                 />
               </div>
 
@@ -425,7 +425,7 @@ type LogFilter = 'all' | CareLogType;
                   max="365"
                   required
                   [(ngModel)]="envForm.fertilizingFrequencyDays"
-                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                 />
               </div>
 
@@ -442,7 +442,7 @@ type LogFilter = 'all' | CareLogType;
                   type="text"
                   [(ngModel)]="envForm.notes"
                   placeholder="Observaciones sobre ubicación, agua o rotación..."
-                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                  class="min-h-[42px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                 />
               </div>
 
@@ -461,7 +461,7 @@ type LogFilter = 'all' | CareLogType;
                       [class.text-[#1F5C4D]]="envForm.avatarKey === key"
                       [class.dark:text-[#6CD4B2]]="envForm.avatarKey === key"
                       [class.border-[#E2DDD2]]="envForm.avatarKey !== key"
-                      [class.dark:border-[#2B3532]]="envForm.avatarKey !== key"
+                      [class.dark:border-[#1D2522]]="envForm.avatarKey !== key"
                       [class.text-[#5A635D]]="envForm.avatarKey !== key"
                       [class.dark:text-[#9EA8A3]]="envForm.avatarKey !== key"
                     >
@@ -474,7 +474,7 @@ type LogFilter = 'all' | CareLogType;
                   <button
                     type="button"
                     (click)="editingEnv.set(false)"
-                    class="min-h-[42px] rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2 text-sm font-medium text-[#5A635D] dark:border-[#2B3532] dark:bg-[#222B28] dark:text-[#9EA8A3]"
+                    class="min-h-[42px] rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2 text-sm font-medium text-[#5A635D] dark:border-[#1D2522] dark:bg-[#141A18] dark:text-[#9EA8A3]"
                   >
                     Cancelar
                   </button>
@@ -492,8 +492,8 @@ type LogFilter = 'all' | CareLogType;
         </section>
 
         <!-- Composición del Sustrato -->
-        <section class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#2B3532] dark:bg-[#1A211F] sm:p-8">
-          <div class="mb-5 border-b border-[#ECE7DC] pb-4 dark:border-[#2B3532]">
+        <section class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#1D2522] dark:bg-[#0E1211] sm:p-8">
+          <div class="mb-5 border-b border-[#ECE7DC] pb-4 dark:border-[#1D2522]">
             <h2 class="text-xl font-semibold text-[#19221F] dark:text-[#F1EFEA]">
               Composición del Sustrato
             </h2>
@@ -510,9 +510,9 @@ type LogFilter = 'all' | CareLogType;
         </section>
 
         <!-- Bitácora e Historial de Cuidados -->
-        <section class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#2B3532] dark:bg-[#1A211F] sm:p-8">
+        <section class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#1D2522] dark:bg-[#0E1211] sm:p-8">
           <div
-            class="flex flex-col gap-4 border-b border-[#ECE7DC] pb-4 dark:border-[#2B3532] sm:flex-row sm:items-center sm:justify-between"
+            class="flex flex-col gap-4 border-b border-[#ECE7DC] pb-4 dark:border-[#1D2522] sm:flex-row sm:items-center sm:justify-between"
           >
             <div>
               <h2 class="text-xl font-semibold text-[#19221F] dark:text-[#F1EFEA]">
@@ -526,7 +526,7 @@ type LogFilter = 'all' | CareLogType;
 
             <!-- Filtros cronológicos -->
             <div
-              class="flex flex-wrap items-center gap-1 rounded-xl bg-[#EDE8DC] p-1 dark:bg-[#141A19]"
+              class="flex flex-wrap items-center gap-1 rounded-xl bg-[#EDE8DC] p-1 dark:bg-[#0A0D0C]"
               role="tablist"
               aria-label="Filtrar bitácora de cuidados"
             >
@@ -538,7 +538,7 @@ type LogFilter = 'all' | CareLogType;
                   (click)="logFilter.set(tab.key)"
                   class="min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 tabular-nums"
                   [class.bg-[#FCFBF7]]="logFilter() === tab.key"
-                  [class.dark:bg-[#222B28]]="logFilter() === tab.key"
+                  [class.dark:bg-[#141A18]]="logFilter() === tab.key"
                   [class.text-[#19221F]]="logFilter() === tab.key"
                   [class.dark:text-[#F1EFEA]]="logFilter() === tab.key"
                   [class.shadow-xs]="logFilter() === tab.key"
@@ -556,7 +556,7 @@ type LogFilter = 'all' | CareLogType;
               No hay registros en esta categoría todavía. Usa los botones de acción rápida arriba para anotar el primer cuidado.
             </div>
           } @else {
-            <div class="divide-y divide-[#ECE7DC] dark:divide-[#2B3532]">
+            <div class="divide-y divide-[#ECE7DC] dark:divide-[#1D2522]">
               @for (log of filteredLogs(); track log.id) {
                 <div
                   class="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between"
@@ -661,9 +661,9 @@ type LogFilter = 'all' | CareLogType;
           "
         >
           <div
-            class="w-full max-w-lg rounded-t-3xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#2B3532] dark:bg-[#1A211F] sm:rounded-2xl"
+            class="w-full max-w-lg rounded-t-3xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#1D2522] dark:bg-[#0E1211] sm:rounded-2xl"
           >
-            <div class="flex items-center justify-between border-b border-[#ECE7DC] pb-3 dark:border-[#2B3532]">
+            <div class="flex items-center justify-between border-b border-[#ECE7DC] pb-3 dark:border-[#1D2522]">
               <h3 class="font-editorial text-xl font-semibold text-[#19221F] dark:text-[#F1EFEA]">
                 {{
                   modalType === 'fertilizing'
@@ -674,7 +674,7 @@ type LogFilter = 'all' | CareLogType;
               <button
                 type="button"
                 (click)="closeLogModal()"
-                class="flex h-10 w-10 items-center justify-center rounded-xl text-[#5A635D] hover:bg-[#EDE8DC] dark:text-[#9EA8A3] dark:hover:bg-[#222B28]"
+                class="flex h-10 w-10 items-center justify-center rounded-xl text-[#5A635D] hover:bg-[#EDE8DC] dark:text-[#9EA8A3] dark:hover:bg-[#141A18]"
                 aria-label="Cerrar ventana"
               >
                 <mat-icon class="!text-[20px] !w-5 !h-5 leading-none" aria-hidden="true">close</mat-icon>
@@ -695,7 +695,7 @@ type LogFilter = 'all' | CareLogType;
                   type="date"
                   required
                   [(ngModel)]="logForm.performedAt"
-                  class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                  class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                 />
               </div>
 
@@ -714,7 +714,7 @@ type LogFilter = 'all' | CareLogType;
                     required
                     [(ngModel)]="logForm.fertilizerName"
                     placeholder="Ej. Abono líquido plantas verdes NPK 7-3-5"
-                    class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                    class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                   />
                 </div>
               } @else {
@@ -732,7 +732,7 @@ type LogFilter = 'all' | CareLogType;
                     required
                     [(ngModel)]="logForm.pestOrIssue"
                     placeholder="Ej. Cochinilla algodonosa, oídio, trips"
-                    class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                    class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                   />
                 </div>
 
@@ -751,7 +751,7 @@ type LogFilter = 'all' | CareLogType;
                       required
                       [(ngModel)]="logForm.productName"
                       placeholder="Ej. Aceite de Neem"
-                      class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                      class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                     />
                   </div>
                   <div>
@@ -768,7 +768,7 @@ type LogFilter = 'all' | CareLogType;
                       required
                       [(ngModel)]="logForm.dosage"
                       placeholder="Ej. 5 ml / litro de agua"
-                      class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                      class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                     />
                   </div>
                 </div>
@@ -787,7 +787,7 @@ type LogFilter = 'all' | CareLogType;
                   rows="3"
                   [(ngModel)]="logForm.notes"
                   placeholder="Observaciones sobre estado de las hojas, dilución o evolución..."
-                  class="w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2.5 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                  class="w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2.5 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                 ></textarea>
               </div>
 
@@ -795,7 +795,7 @@ type LogFilter = 'all' | CareLogType;
                 <button
                   type="button"
                   (click)="closeLogModal()"
-                  class="min-h-[44px] rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2 text-sm font-medium text-[#5A635D] dark:border-[#2B3532] dark:bg-[#222B28] dark:text-[#9EA8A3]"
+                  class="min-h-[44px] rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-4 py-2 text-sm font-medium text-[#5A635D] dark:border-[#1D2522] dark:bg-[#141A18] dark:text-[#9EA8A3]"
                 >
                   Cancelar
                 </button>

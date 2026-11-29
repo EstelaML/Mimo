@@ -36,7 +36,7 @@ const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
     <section class="space-y-6 pb-8">
       <!-- Encabezado -->
       <div
-        class="flex flex-col gap-3 border-b border-[#E2DDD2] pb-5 dark:border-[#2B3532] sm:flex-row sm:items-end sm:justify-between"
+        class="flex flex-col gap-3 border-b border-[#E2DDD2] pb-5 dark:border-[#1D2522] sm:flex-row sm:items-end sm:justify-between"
       >
         <div>
           <h1
@@ -76,7 +76,7 @@ const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
         <!-- Calendario Mensual -->
         <div class="space-y-4">
           <div
-            class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-4 dark:border-[#2B3532] dark:bg-[#1A211F] sm:p-6"
+            class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-4 dark:border-[#1D2522] dark:bg-[#0E1211] sm:p-6"
           >
             <!-- Navegación del mes -->
             <div class="mb-5 flex items-center justify-between gap-2">
@@ -88,7 +88,7 @@ const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
                 <button
                   type="button"
                   (click)="shiftMonth(-1)"
-                  class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E2DDD2] text-[#19221F] hover:bg-[#EDE8DC] dark:border-[#2B3532] dark:text-[#F1EFEA] dark:hover:bg-[#222B28]"
+                  class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E2DDD2] text-[#19221F] hover:bg-[#EDE8DC] dark:border-[#1D2522] dark:text-[#F1EFEA] dark:hover:bg-[#141A18]"
                   aria-label="Mes anterior"
                 >
                   <mat-icon class="!text-[20px] !w-5 !h-5 leading-none" aria-hidden="true">chevron_left</mat-icon>
@@ -96,14 +96,14 @@ const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
                 <button
                   type="button"
                   (click)="goToToday()"
-                  class="min-h-[40px] rounded-xl border border-[#E2DDD2] px-3.5 py-2 text-xs font-medium text-[#1F5C4D] hover:bg-[#EDE8DC] dark:border-[#2B3532] dark:text-[#6CD4B2] dark:hover:bg-[#222B28]"
+                  class="min-h-[40px] rounded-xl border border-[#E2DDD2] px-3.5 py-2 text-xs font-medium text-[#1F5C4D] hover:bg-[#EDE8DC] dark:border-[#1D2522] dark:text-[#6CD4B2] dark:hover:bg-[#141A18]"
                 >
                   Hoy
                 </button>
                 <button
                   type="button"
                   (click)="shiftMonth(1)"
-                  class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E2DDD2] text-[#19221F] hover:bg-[#EDE8DC] dark:border-[#2B3532] dark:text-[#F1EFEA] dark:hover:bg-[#222B28]"
+                  class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E2DDD2] text-[#19221F] hover:bg-[#EDE8DC] dark:border-[#1D2522] dark:text-[#F1EFEA] dark:hover:bg-[#141A18]"
                   aria-label="Mes siguiente"
                 >
                   <mat-icon class="!text-[20px] !w-5 !h-5 leading-none" aria-hidden="true">chevron_right</mat-icon>
@@ -128,14 +128,14 @@ const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
                   [class.border-[#C85A3B]]="selectedDate() === cell.isoDate"
                   [class.dark:border-[#E88367]]="selectedDate() === cell.isoDate"
                   [class.bg-[#F8EFEA]]="selectedDate() === cell.isoDate"
-                  [class.dark:bg-[#251E1C]]="selectedDate() === cell.isoDate"
+                  [class.dark:bg-[#1A1311]]="selectedDate() === cell.isoDate"
                   [class.border-[#ECE7DC]]="selectedDate() !== cell.isoDate && cell.inCurrentMonth"
-                  [class.dark:border-[#2B3532]]="selectedDate() !== cell.isoDate && cell.inCurrentMonth"
+                  [class.dark:border-[#1D2522]]="selectedDate() !== cell.isoDate && cell.inCurrentMonth"
                   [class.bg-[#FCFBF7]]="selectedDate() !== cell.isoDate && cell.inCurrentMonth"
-                  [class.dark:bg-[#1A211F]]="selectedDate() !== cell.isoDate && cell.inCurrentMonth"
+                  [class.dark:bg-[#0E1211]]="selectedDate() !== cell.isoDate && cell.inCurrentMonth"
                   [class.border-transparent]="selectedDate() !== cell.isoDate && !cell.inCurrentMonth"
                   [class.bg-[#F2EFE8]]="selectedDate() !== cell.isoDate && !cell.inCurrentMonth"
-                  [class.dark:bg-[#141A19]]="selectedDate() !== cell.isoDate && !cell.inCurrentMonth"
+                  [class.dark:bg-[#0A0D0C]]="selectedDate() !== cell.isoDate && !cell.inCurrentMonth"
                   [class.opacity-50]="!cell.inCurrentMonth"
                 >
                   <div class="flex items-center justify-between">
@@ -197,8 +197,8 @@ const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
           </div>
 
           <!-- Detalle del día seleccionado -->
-          <div class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-5 dark:border-[#2B3532] dark:bg-[#1A211F] sm:p-6">
-            <div class="flex items-center justify-between border-b border-[#ECE7DC] pb-3 dark:border-[#2B3532]">
+          <div class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-5 dark:border-[#1D2522] dark:bg-[#0E1211] sm:p-6">
+            <div class="flex items-center justify-between border-b border-[#ECE7DC] pb-3 dark:border-[#1D2522]">
               <h3 class="font-editorial text-lg font-semibold capitalize text-[#19221F] dark:text-[#F1EFEA]">
                 {{ formatShortDate(selectedDate()) }}
               </h3>
@@ -213,7 +213,7 @@ const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
                 No hay riegos ni fertilizaciones programadas para este día.
               </p>
             } @else {
-              <div class="divide-y divide-[#ECE7DC] dark:divide-[#2B3532]">
+              <div class="divide-y divide-[#ECE7DC] dark:divide-[#1D2522]">
                 @for (ev of selectedDayEvents(); track ev.id) {
                   <div
                     class="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between"
@@ -268,8 +268,8 @@ const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
         </div>
 
         <!-- Lista lateral: Esta semana -->
-        <aside class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-5 dark:border-[#2B3532] dark:bg-[#1A211F] sm:p-6">
-          <div class="flex items-center justify-between border-b border-[#ECE7DC] pb-4 dark:border-[#2B3532]">
+        <aside class="rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-5 dark:border-[#1D2522] dark:bg-[#0E1211] sm:p-6">
+          <div class="flex items-center justify-between border-b border-[#ECE7DC] pb-4 dark:border-[#1D2522]">
             <div>
               <h2 class="text-xl font-semibold text-[#19221F] dark:text-[#F1EFEA]">Esta semana</h2>
               <p class="mt-0.5 text-xs text-[#5A635D] dark:text-[#9EA8A3]">
@@ -297,7 +297,7 @@ const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
               </p>
             </div>
           } @else {
-            <div class="divide-y divide-[#ECE7DC] dark:divide-[#2B3532]">
+            <div class="divide-y divide-[#ECE7DC] dark:divide-[#1D2522]">
               @for (ev of thisWeekEvents(); track ev.id) {
                 <div class="space-y-3 py-4">
                   <div class="flex items-start justify-between gap-3">
@@ -345,7 +345,7 @@ const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
                       type="button"
                       [disabled]="completingId() === ev.id"
                       (click)="completeEvent(ev)"
-                      class="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#1F5C4D]/30 bg-[#EEF5F2] px-3 py-1.5 text-xs font-semibold text-[#1F5C4D] transition-colors hover:bg-[#1F5C4D] hover:text-white disabled:opacity-50 whitespace-nowrap shrink-0 dark:border-[#6CD4B2]/35 dark:bg-[#1D2D28] dark:text-[#6CD4B2] dark:hover:bg-[#2C7A63] dark:hover:text-white"
+                      class="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#1F5C4D]/30 bg-[#EEF5F2] px-3 py-1.5 text-xs font-semibold text-[#1F5C4D] transition-colors hover:bg-[#1F5C4D] hover:text-white disabled:opacity-50 whitespace-nowrap shrink-0 dark:border-[#6CD4B2]/35 dark:bg-[#12201C] dark:text-[#6CD4B2] dark:hover:bg-[#2C7A63] dark:hover:text-white"
                     >
                       <mat-icon class="!text-[15px] !w-[15px] !h-[15px] leading-none" aria-hidden="true">check</mat-icon>
                       <span>Completar</span>

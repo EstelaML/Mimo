@@ -32,7 +32,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-3xl space-y-6 pb-10">
-      <div class="border-b border-[#E2DDD2] pb-5 dark:border-[#2B3532]">
+      <div class="border-b border-[#E2DDD2] pb-5 dark:border-[#1D2522]">
         <a
           routerLink="/"
           class="mb-2 inline-flex min-h-[36px] items-center gap-1 text-xs font-medium text-[#5A635D] hover:text-[#1F5C4D] dark:text-[#9EA8A3] dark:hover:text-[#6CD4B2]"
@@ -50,7 +50,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
 
       <form (ngSubmit)="submitPlant()" class="space-y-6">
         <!-- Identidad y Fotografía -->
-        <div class="space-y-5 rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#2B3532] dark:bg-[#1A211F]">
+        <div class="space-y-5 rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#1D2522] dark:bg-[#0E1211]">
           <h2 class="text-lg font-semibold text-[#19221F] dark:text-[#F1EFEA]">
             Identificación e imagen
           </h2>
@@ -59,7 +59,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
             <!-- Selector visual foto / avatar -->
             <div class="space-y-3">
               <div
-                class="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-[#E2DDD2] bg-[#ECE7DC] dark:border-[#2B3532] dark:bg-[#1E2724]"
+                class="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-[#E2DDD2] bg-[#ECE7DC] dark:border-[#1D2522] dark:bg-[#101514]"
               >
                 @if (uploadedPhoto()) {
                   <img
@@ -71,7 +71,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
                   <button
                     type="button"
                     (click)="uploadedPhoto.set(undefined)"
-                    class="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg bg-[#FCFBF7]/90 text-[#19221F] shadow-xs hover:bg-white dark:bg-[#1A211F]/90 dark:text-[#F1EFEA]"
+                    class="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg bg-[#FCFBF7]/90 text-[#19221F] shadow-xs hover:bg-white dark:bg-[#0E1211]/90 dark:text-[#F1EFEA]"
                     aria-label="Quitar foto subida"
                   >
                     <mat-icon class="!text-[16px] !w-4 !h-4 leading-none" aria-hidden="true">close</mat-icon>
@@ -86,7 +86,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
 
               <label
                 for="new-plant-photo"
-                class="flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-3 py-2 text-xs font-medium text-[#1F5C4D] hover:bg-[#EDE8DC] dark:border-[#2B3532] dark:bg-[#222B28] dark:text-[#6CD4B2] dark:hover:bg-[#2B3532]"
+                class="flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-3 py-2 text-xs font-medium text-[#1F5C4D] hover:bg-[#EDE8DC] dark:border-[#1D2522] dark:bg-[#141A18] dark:text-[#6CD4B2] dark:hover:bg-[#1D2522]"
               >
                 <mat-icon class="!text-[16px] !w-4 !h-4 leading-none" aria-hidden="true">upload</mat-icon>
                 <span>{{ uploadedPhoto() ? 'Cambiar foto' : 'Subir foto' }}</span>
@@ -113,7 +113,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
                       [class.text-[#1F5C4D]]="avatarKey === key.id"
                       [class.dark:text-[#6CD4B2]]="avatarKey === key.id"
                       [class.border-[#E2DDD2]]="avatarKey !== key.id"
-                      [class.dark:border-[#2B3532]]="avatarKey !== key.id"
+                      [class.dark:border-[#1D2522]]="avatarKey !== key.id"
                       [class.text-[#5A635D]]="avatarKey !== key.id"
                       [class.dark:text-[#9EA8A3]]="avatarKey !== key.id"
                     >
@@ -140,7 +140,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
                   required
                   [(ngModel)]="commonName"
                   placeholder="Ej. Costilla de Adán, Helecho de Boston"
-                  class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                  class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                 />
               </div>
 
@@ -157,7 +157,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
                   type="text"
                   [(ngModel)]="botanicalName"
                   placeholder="Ej. Monstera adansonii"
-                  class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm italic text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                  class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm italic text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                 />
               </div>
 
@@ -174,7 +174,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
                   type="text"
                   [(ngModel)]="notes"
                   placeholder="Ej. Comprada en vivero local, trasplante previsto en primavera"
-                  class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                  class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
                 />
               </div>
             </div>
@@ -182,7 +182,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
         </div>
 
         <!-- Parámetros ambientales y frecuencias -->
-        <div class="space-y-5 rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#2B3532] dark:bg-[#1A211F]">
+        <div class="space-y-5 rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#1D2522] dark:bg-[#0E1211]">
           <h2 class="text-lg font-semibold text-[#19221F] dark:text-[#F1EFEA]">
             Ubicación, luz y frecuencias
           </h2>
@@ -199,7 +199,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
                 id="room-category"
                 name="roomCategory"
                 [(ngModel)]="roomCategory"
-                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
               >
                 @for (room of roomCategories; track room) {
                   <option [value]="room">{{ room }}</option>
@@ -221,7 +221,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
                 required
                 [(ngModel)]="location"
                 placeholder="Ej. Salón - junto a ventana sur"
-                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
               />
             </div>
           </div>
@@ -243,9 +243,9 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
                   [class.dark:bg-[#2C7A63]]="lightLevel === level"
                   [class.text-white]="lightLevel === level"
                   [class.border-[#DDD7C9]]="lightLevel !== level"
-                  [class.dark:border-[#2B3532]]="lightLevel !== level"
+                  [class.dark:border-[#1D2522]]="lightLevel !== level"
                   [class.bg-white]="lightLevel !== level"
-                  [class.dark:bg-[#222B28]]="lightLevel !== level"
+                  [class.dark:bg-[#141A18]]="lightLevel !== level"
                   [class.text-[#19221F]]="lightLevel !== level"
                   [class.dark:text-[#F1EFEA]]="lightLevel !== level"
                 >
@@ -271,7 +271,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
                 max="100"
                 required
                 [(ngModel)]="humidityPercent"
-                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
               />
             </div>
 
@@ -290,7 +290,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
                 max="120"
                 required
                 [(ngModel)]="wateringFrequencyDays"
-                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
               />
             </div>
 
@@ -309,7 +309,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
                 max="365"
                 required
                 [(ngModel)]="fertilizingFrequencyDays"
-                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] tabular-nums focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
               />
             </div>
           </div>
@@ -328,7 +328,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
                 type="date"
                 required
                 [(ngModel)]="lastWateredAt"
-                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
               />
             </div>
 
@@ -345,14 +345,14 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
                 type="date"
                 required
                 [(ngModel)]="lastFertilizedAt"
-                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#34403C] dark:bg-[#222B28] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
+                class="min-h-[44px] w-full rounded-xl border border-[#DDD7C9] bg-white px-3.5 py-2 font-mono text-sm text-[#19221F] focus:border-[#1F5C4D] focus:outline-none dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:focus:border-[#6CD4B2]"
               />
             </div>
           </div>
         </div>
 
         <!-- Constructor de sustrato -->
-        <div class="space-y-4 rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#2B3532] dark:bg-[#1A211F]">
+        <div class="space-y-4 rounded-2xl border border-[#E2DDD2] bg-[#FCFBF7] p-6 dark:border-[#1D2522] dark:bg-[#0E1211]">
           <div>
             <h2 class="text-lg font-semibold text-[#19221F] dark:text-[#F1EFEA]">
               Composición del Sustrato
@@ -374,7 +374,7 @@ import {SubstrateBuilderComponent} from '../../shared/components/substrate-build
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <a
             routerLink="/"
-            class="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-5 py-2.5 text-sm font-medium text-[#5A635D] hover:bg-[#EDE8DC] dark:border-[#2B3532] dark:bg-[#222B28] dark:text-[#9EA8A3] dark:hover:bg-[#2B3532]"
+            class="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[#DDD7C9] bg-[#FCFBF7] px-5 py-2.5 text-sm font-medium text-[#5A635D] hover:bg-[#EDE8DC] dark:border-[#1D2522] dark:bg-[#141A18] dark:text-[#9EA8A3] dark:hover:bg-[#1D2522]"
           >
             Cancelar
           </a>

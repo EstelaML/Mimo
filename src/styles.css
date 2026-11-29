@@ -12,11 +12,11 @@
   html {
     font-family: var(--font-sans);
     background-color: #F6F3EC;
-    color: #19221F;
+    color: rgb(11, 14, 13);
   }
 
   html.dark {
-    background-color: #111615;
+    background-color: #060808;
     color: #F1EFEA;
     color-scheme: dark;
   }
