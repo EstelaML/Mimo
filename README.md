@@ -149,3 +149,8 @@ El proyecto incluye `vercel.json` y `api/index.mjs` preconfigurados para ejecuta
   - Flujo completo para registrar una planta desde cero eligiendo foto o avatar botánico, ubicación, condiciones de luz/humedad, últimas fechas de cuidado y su mezcla inicial de sustrato al 100%.
 - **Modo claro y modo oscuro profundo**:
   - Selector accesible desde la cabecera con persistencia en `localStorage`, alternando entre una paleta botánica cálida en claro y un fondo profundo de alto contraste en oscuro.
+ 
+## Usuario de prueba
+
+- Correo: `estelaml02@gmail.com`
+- Contraseña: `cHFbstf8GGcbyCe`
