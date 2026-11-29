@@ -20,8 +20,25 @@ import {createPlantPersistence} from './server/plant-persistence';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
+const allowedHosts = [
+  'localhost',
+  '127.0.0.1',
+  '*.vercel.app',
+  process.env['VERCEL_URL'],
+  process.env['VERCEL_BRANCH_URL'],
+  process.env['VERCEL_PROJECT_PRODUCTION_URL'],
+].filter((h): h is string => Boolean(h && h.trim()));
+
+if (process.env['APP_URL']) {
+  try {
+    allowedHosts.push(new URL(process.env['APP_URL']).hostname);
+  } catch {
+    // ignore invalid APP_URL
+  }
+}
+
 const app = express();
-const angularApp = new AngularNodeAppEngine();
+const angularApp = new AngularNodeAppEngine({allowedHosts});
 const persistence = createPlantPersistence();
 
 app.use(express.json({limit: '4mb'}));

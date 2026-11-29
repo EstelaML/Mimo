@@ -9,6 +9,8 @@
 /tmp
 /out-tsc
 /bazel-out
+/data
+/.vercel
 
 # Node
 node_modules/

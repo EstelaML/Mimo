@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {
   CareLog,
@@ -12,7 +13,10 @@ import {
 } from '../app/domain/models/plant.model';
 import {createStarterPlants} from './seed-plants';
 
-const DATA_FILE_PATH = join(process.cwd(), 'data', 'plants-db.json');
+const IS_VERCEL = Boolean(process.env['VERCEL']);
+const DATA_FILE_PATH = IS_VERCEL
+  ? join(tmpdir(), 'botanica-hogar-plants-db.json')
+  : join(process.cwd(), 'data', 'plants-db.json');
 
 interface DbSchema {
   plants: Plant[];
@@ -32,12 +36,19 @@ function getSupabaseConfig(): {url: string; key: string} | null {
 }
 
 class LocalJsonPlantStore {
+  private memoryCache: DbSchema | null = null;
+
   private load(): DbSchema {
+    if (this.memoryCache && IS_VERCEL) {
+      return this.memoryCache;
+    }
+
     try {
       if (existsSync(DATA_FILE_PATH)) {
         const raw = readFileSync(DATA_FILE_PATH, 'utf-8');
         const parsed = JSON.parse(raw) as DbSchema;
         if (Array.isArray(parsed.plants)) {
+          this.memoryCache = parsed;
           return parsed;
         }
       }
@@ -46,16 +57,22 @@ class LocalJsonPlantStore {
     }
 
     const seeded: DbSchema = {plants: createStarterPlants()};
+    this.memoryCache = seeded;
     this.save(seeded);
     return seeded;
   }
 
   private save(data: DbSchema): void {
-    const dir = dirname(DATA_FILE_PATH);
-    if (!existsSync(dir)) {
-      mkdirSync(dir, {recursive: true});
+    this.memoryCache = data;
+    try {
+      const dir = dirname(DATA_FILE_PATH);
+      if (!existsSync(dir)) {
+        mkdirSync(dir, {recursive: true});
+      }
+      writeFileSync(DATA_FILE_PATH, JSON.stringify(data, null, 2), 'utf-8');
+    } catch (error) {
+      console.warn('No se pudo persistir en disco (usando memoria):', error);
     }
-    writeFileSync(DATA_FILE_PATH, JSON.stringify(data, null, 2), 'utf-8');
   }
 
   async listPlants(): Promise<Plant[]> {
