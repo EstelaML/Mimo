@@ -154,3 +154,11 @@ El proyecto incluye `vercel.json` y `api/index.mjs` preconfigurados para ejecuta
 
 - Correo: `estelaml02@gmail.com`
 - Contraseña: `cHFbstf8GGcbyCe`
+
+## Explicación del proyecto
+
+[Power Point](https://docs.google.com/presentation/d/10p4PaLCLa5qwHrXqVFjsmgYBNCnBgnDL/edit?usp=sharing&ouid=103420275777979662686&rtpof=true&sd=true)
+
+## Vídeo explicativo
+
+[Vídeo](https://drive.google.com/drive/folders/1qdrRIa3lcySCRG72rjRkwsjvM44sQFoC?usp=sharing)
