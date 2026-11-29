@@ -133,6 +133,35 @@ type AuthMode = 'login' | 'register';
             </svg>
             <span>Continuar con Google</span>
           </button>
+
+          @if (auth.supabaseConfigured()) {
+            <button
+              type="button"
+              (click)="showOAuthHelp.set(!showOAuthHelp())"
+              class="mt-2 w-full text-center text-[11px] text-[#7F8782] underline-offset-4 hover:text-[#1F5C4D] hover:underline dark:text-[#8E9994] dark:hover:text-[#6CD4B2]"
+            >
+              {{ showOAuthHelp() ? 'Ocultar ayuda de URLs OAuth' : '¿Error al conectar con Google? Ver URLs requeridas' }}
+            </button>
+
+            @if (showOAuthHelp()) {
+              <div
+                class="mt-2.5 space-y-2 rounded-xl border border-[#E2DDD2] bg-[#F6F3EC] p-3 text-[11px] text-[#5A635D] dark:border-[#1D2522] dark:bg-[#0A0D0C] dark:text-[#9EA8A3]"
+              >
+                <div>
+                  <span class="font-semibold text-[#19221F] dark:text-[#F1EFEA]">1. En Google Cloud Console (URI autorizada):</span>
+                  <p class="mt-0.5 break-all rounded bg-black/5 px-2 py-1 font-mono dark:bg-white/5">
+                    {{ auth.supabaseCallbackUrl() || 'https://TU-ID-PROYECTO.supabase.co/auth/v1/callback' }}
+                  </p>
+                </div>
+                <div>
+                  <span class="font-semibold text-[#19221F] dark:text-[#F1EFEA]">2. En Supabase (Authentication → Redirect URLs):</span>
+                  <p class="mt-0.5 break-all rounded bg-black/5 px-2 py-1 font-mono dark:bg-white/5">
+                    {{ auth.callbackUrl() }}
+                  </p>
+                </div>
+              </div>
+            }
+          }
         </div>
 
         <!-- Separador -->
@@ -162,6 +191,20 @@ type AuthMode = 'login' | 'register';
           >
             <mat-icon class="mt-0.5 shrink-0 !text-[16px] !w-4 !h-4 leading-none" aria-hidden="true">mark_email_read</mat-icon>
             <span>{{ infoMsg }}</span>
+          </div>
+        }
+
+        @if (auth.pendingConfirmationEmail(); as pendingEmail) {
+          <div class="mb-4">
+            <button
+              type="button"
+              [disabled]="auth.busy()"
+              (click)="auth.resendConfirmationEmail()"
+              class="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[#DDD7C9] bg-[#F6F3EC] px-3 py-2 text-xs font-semibold text-[#19221F] transition-colors hover:bg-[#EDE8DC] disabled:opacity-50 dark:border-[#28332F] dark:bg-[#141A18] dark:text-[#F1EFEA] dark:hover:bg-[#1D2522]"
+            >
+              <mat-icon class="!text-[16px] !w-4 !h-4 leading-none" aria-hidden="true">forward_to_inbox</mat-icon>
+              <span>Reenviar correo a {{ pendingEmail }}</span>
+            </button>
           </div>
         }
 
@@ -264,6 +307,7 @@ export class LoginComponent {
 
   readonly mode = signal<AuthMode>('login');
   readonly showPassword = signal<boolean>(false);
+  readonly showOAuthHelp = signal<boolean>(false);
 
   readonly form = new FormGroup({
     name: new FormControl<string>('', {nonNullable: true}),

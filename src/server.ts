@@ -242,25 +242,62 @@ app.get(['/auth/callback', '/auth/callback/'], (_req, res) => {
     <title>Conectando con Mimo...</title>
   </head>
   <body style="font-family: system-ui, -apple-system, sans-serif; background: #060808; color: #F1EFEA; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 24px; text-align: center;">
-    <div>
-      <p id="status" style="font-size: 15px; margin: 0;">Completando inicio de sesión con Google...</p>
+    <div style="max-width: 420px;">
+      <p id="status" style="font-size: 15px; line-height: 1.5; margin: 0;">Completando inicio de sesión con Google...</p>
     </div>
     <script>
       (function () {
+        var statusEl = document.getElementById('status');
         var params = new URLSearchParams(window.location.search);
-        var code = params.get('code');
-        var err = params.get('error_description') || params.get('error');
         var hash = window.location.hash || '';
-        if (window.opener) {
-          window.opener.postMessage(
-            { type: 'MIMO_SUPABASE_OAUTH', code: code, hash: hash, error: err },
-            window.location.origin
-          );
-          document.getElementById('status').textContent = 'Sesión iniciada. Cerrando ventana...';
-          window.close();
-        } else {
-          window.location.replace('/login');
+        var hashParams = new URLSearchParams(hash.replace(/^#/, ''));
+        var code = params.get('code');
+        var err = params.get('error_description') || params.get('error') || hashParams.get('error_description') || hashParams.get('error');
+
+        var payload = { type: 'MIMO_SUPABASE_OAUTH', code: code, hash: hash, error: err };
+        var sent = false;
+
+        if (window.opener && !window.opener.closed) {
+          try {
+            window.opener.postMessage(payload, '*');
+            sent = true;
+          } catch (e) {
+            // Fall through if opener communication failed
+          }
         }
+
+        if (!sent && code) {
+          try {
+            if (typeof BroadcastChannel !== 'undefined') {
+              var bc = new BroadcastChannel('mimo_oauth_channel');
+              bc.postMessage(payload);
+              bc.close();
+              sent = true;
+            }
+          } catch (e) {
+            // Ignore BroadcastChannel errors in restricted contexts
+          }
+        }
+
+        if (sent) {
+          statusEl.textContent = err
+            ? 'Error de acceso: ' + err + '. Puedes cerrar esta ventana.'
+            : 'Sesión iniciada. Cerrando ventana...';
+          setTimeout(function () { window.close(); }, 180);
+          return;
+        }
+
+        if (err) {
+          statusEl.textContent = 'No se pudo completar la verificación: ' + err;
+          return;
+        }
+
+        if (hash && hash.indexOf('access_token=') !== -1) {
+          window.location.replace('/login' + hash);
+          return;
+        }
+
+        statusEl.textContent = 'No se pudo conectar con la ventana principal de Mimo. Cierra esta ventana e inténtalo de nuevo permitiendo ventanas emergentes.';
       })();
     </script>
   </body>
@@ -272,10 +309,11 @@ app.get(['/auth/callback', '/auth/callback/'], (_req, res) => {
 // =============================================================================
 
 app.get('/api/auth/status', (req, res) => {
-  const configured = Boolean(getSupabaseAuthConfig());
+  const cfg = getSupabaseAuthConfig();
   res.json({
-    configured,
+    configured: Boolean(cfg),
     callbackUrl: resolveCallbackUrl(req.query['origin']),
+    supabaseCallbackUrl: cfg ? `${cfg.url}/auth/v1/callback` : undefined,
   });
 });
 
@@ -305,7 +343,10 @@ app.post('/api/auth/login', async (req, res) => {
 
     const result = await services.authClient.signInWithPassword(email, password);
     if (!result.session) {
-      res.status(result.status).json({error: result.error});
+      res.status(result.status).json({
+        error: result.error,
+        needsEmailConfirmation: result.needsEmailConfirmation ?? false,
+      });
       return;
     }
 
@@ -334,6 +375,9 @@ app.post('/api/auth/register', async (req, res) => {
       typeof body['password'] === 'string' ? body['password'] : '';
     const name =
       typeof body['name'] === 'string' ? body['name'].trim().slice(0, 80) : '';
+    const emailRedirectTo = resolveCallbackUrl(
+      body['origin'] ?? req.headers['origin'],
+    );
 
     if (!isValidEmail(email)) {
       res.status(400).json({error: 'Introduce un correo electrónico válido.'});
@@ -350,10 +394,14 @@ app.post('/api/auth/register', async (req, res) => {
       email,
       password,
       name || undefined,
+      emailRedirectTo,
     );
 
     if (result.error) {
-      res.status(result.status).json({error: result.error});
+      res.status(result.status).json({
+        error: result.error,
+        needsEmailConfirmation: result.needsEmailConfirmation ?? false,
+      });
       return;
     }
 
@@ -369,6 +417,45 @@ app.post('/api/auth/register', async (req, res) => {
   } catch (error) {
     console.error('POST /api/auth/register failed:', error);
     res.status(500).json({error: 'No se pudo crear la cuenta.'});
+  }
+});
+
+app.post('/api/auth/resend', async (req, res) => {
+  try {
+    const services = getAuthServices();
+    if (!services) {
+      res.status(503).json({
+        error:
+          'Falta configurar SUPABASE_URL y SUPABASE_ANON_KEY en el servidor.',
+      });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown>;
+    const email =
+      typeof body['email'] === 'string' ? body['email'].trim().toLowerCase() : '';
+    if (!isValidEmail(email)) {
+      res.status(400).json({error: 'Introduce un correo electrónico válido.'});
+      return;
+    }
+
+    const emailRedirectTo = resolveCallbackUrl(
+      body['origin'] ?? req.headers['origin'],
+    );
+    const result = await services.authClient.resendSignupConfirmation(
+      email,
+      emailRedirectTo,
+    );
+
+    if (result.error) {
+      res.status(result.status).json({error: result.error});
+      return;
+    }
+
+    res.json({message: result.message});
+  } catch (error) {
+    console.error('POST /api/auth/resend failed:', error);
+    res.status(500).json({error: 'No se pudo reenviar el correo.'});
   }
 });
 

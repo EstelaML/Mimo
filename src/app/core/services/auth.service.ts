@@ -21,6 +21,12 @@ interface RegisterResponse extends Partial<AuthSessionResponse> {
   message?: string;
 }
 
+interface PreparedGoogleOAuth {
+  url: string;
+  codeVerifier: string;
+  callbackUrl: string;
+}
+
 @Injectable({providedIn: 'root'})
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -33,11 +39,15 @@ export class AuthService {
   private readonly _refreshToken = signal<string | null>(null);
   private readonly _supabaseConfigured = signal<boolean>(true);
   private readonly _callbackUrl = signal<string>('');
+  private readonly _supabaseCallbackUrl = signal<string>('');
   private readonly _busy = signal<boolean>(false);
   private readonly _error = signal<string | null>(null);
   private readonly _infoMessage = signal<string | null>(null);
+  private readonly _pendingConfirmationEmail = signal<string | null>(null);
 
   private pendingCodeVerifier: string | null = null;
+  private oauthExchangeInFlight = false;
+  private preparedGoogleOAuth: PreparedGoogleOAuth | null = null;
   private refreshTimerId: number | null = null;
   private refreshInFlight: Promise<string | null> | null = null;
 
@@ -45,9 +55,12 @@ export class AuthService {
   readonly accessToken = this._accessToken.asReadonly();
   readonly supabaseConfigured = this._supabaseConfigured.asReadonly();
   readonly callbackUrl = this._callbackUrl.asReadonly();
+  readonly supabaseCallbackUrl = this._supabaseCallbackUrl.asReadonly();
   readonly busy = this._busy.asReadonly();
   readonly error = this._error.asReadonly();
   readonly infoMessage = this._infoMessage.asReadonly();
+  readonly pendingConfirmationEmail =
+    this._pendingConfirmationEmail.asReadonly();
 
   readonly isAuthenticated = computed(() =>
     Boolean(this._user() && this._accessToken()),
@@ -62,9 +75,10 @@ export class AuthService {
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
       void this.loadStatus();
+      void this.checkWindowHashForSession();
 
       const onMessage = (event: MessageEvent): void => {
-        if (event.origin !== window.location.origin) return;
+        if (!this.isTrustedMessageOrigin(event.origin)) return;
         const data = event.data as
           | {
               type?: string;
@@ -78,16 +92,56 @@ export class AuthService {
       };
 
       window.addEventListener('message', onMessage);
+
+      let oauthChannel: BroadcastChannel | null = null;
+      if (typeof BroadcastChannel !== 'undefined') {
+        try {
+          oauthChannel = new BroadcastChannel('mimo_oauth_channel');
+          oauthChannel.onmessage = (event: MessageEvent) => {
+            const data = event.data as
+              | {
+                  type?: string;
+                  code?: string | null;
+                  hash?: string | null;
+                  error?: string | null;
+                }
+              | undefined;
+            if (!data || data.type !== 'MIMO_SUPABASE_OAUTH') return;
+            void this.handleOAuthCallbackMessage(data);
+          };
+        } catch {
+          oauthChannel = null;
+        }
+      }
+
       this.destroyRef.onDestroy(() => {
         window.removeEventListener('message', onMessage);
+        oauthChannel?.close();
         this.clearRefreshTimer();
       });
+    }
+  }
+
+  private isTrustedMessageOrigin(origin: string): boolean {
+    if (!origin) return false;
+    if (origin === window.location.origin) return true;
+    try {
+      const host = new URL(origin).hostname.toLowerCase();
+      return (
+        host === 'localhost' ||
+        host === '127.0.0.1' ||
+        host.endsWith('.run.app') ||
+        host.endsWith('.vercel.app')
+      );
+    } catch {
+      return false;
     }
   }
 
   clearMessages(): void {
     this._error.set(null);
     this._infoMessage.set(null);
+    this._pendingConfirmationEmail.set(null);
   }
 
   async loadStatus(): Promise<void> {
@@ -99,18 +153,75 @@ export class AuthService {
       );
       this._supabaseConfigured.set(status.configured);
       this._callbackUrl.set(status.callbackUrl);
+      this._supabaseCallbackUrl.set(status.supabaseCallbackUrl ?? '');
+
+      if (status.configured) {
+        void this.prefetchGoogleOAuthUrl();
+      }
     } catch {
       // Keep default status if server status check fails transiently
+    }
+  }
+
+  private async prefetchGoogleOAuthUrl(): Promise<PreparedGoogleOAuth | null> {
+    if (!isPlatformBrowser(this.platformId)) return null;
+    try {
+      const origin = encodeURIComponent(window.location.origin);
+      const res = await firstValueFrom(
+        this.http.get<PreparedGoogleOAuth>(
+          `/api/auth/google/url?origin=${origin}`,
+        ),
+      );
+      this.preparedGoogleOAuth = res;
+      return res;
+    } catch {
+      this.preparedGoogleOAuth = null;
+      return null;
+    }
+  }
+
+  private async checkWindowHashForSession(): Promise<void> {
+    const hash = window.location.hash || '';
+    if (!hash.includes('access_token=')) return;
+
+    const hashParams = new URLSearchParams(hash.replace(/^#/, ''));
+    const accessToken = hashParams.get('access_token');
+    const refreshToken = hashParams.get('refresh_token') ?? '';
+    const expiresIn = Number(hashParams.get('expires_in') ?? 3600);
+    if (!accessToken) return;
+
+    window.history.replaceState(null, '', window.location.pathname);
+    this._busy.set(true);
+    try {
+      const session = await firstValueFrom(
+        this.http.post<AuthSessionResponse>('/api/auth/session', {
+          accessToken,
+          refreshToken,
+          expiresIn,
+        }),
+      );
+      this.applySession(session);
+      await this.router.navigateByUrl('/');
+    } catch (err) {
+      this._error.set(
+        this.extractErrorMessage(
+          err,
+          'No se pudo validar la sesión de Google.',
+        ),
+      );
+    } finally {
+      this._busy.set(false);
     }
   }
 
   async loginWithPassword(email: string, password: string): Promise<boolean> {
     this.clearMessages();
     this._busy.set(true);
+    const cleanEmail = email.trim();
     try {
       const session = await firstValueFrom(
         this.http.post<AuthSessionResponse>('/api/auth/login', {
-          email: email.trim(),
+          email: cleanEmail,
           password,
         }),
       );
@@ -121,6 +232,9 @@ export class AuthService {
       this._error.set(
         this.extractErrorMessage(err, 'No se pudo iniciar sesión.'),
       );
+      if (this.hasNeedsEmailConfirmationFlag(err)) {
+        this._pendingConfirmationEmail.set(cleanEmail);
+      }
       return false;
     } finally {
       this._busy.set(false);
@@ -134,16 +248,22 @@ export class AuthService {
   ): Promise<boolean> {
     this.clearMessages();
     this._busy.set(true);
+    const cleanEmail = email.trim();
     try {
+      const origin = isPlatformBrowser(this.platformId)
+        ? window.location.origin
+        : undefined;
       const res = await firstValueFrom(
         this.http.post<RegisterResponse>('/api/auth/register', {
-          email: email.trim(),
+          email: cleanEmail,
           password,
           name: name?.trim() || undefined,
+          origin,
         }),
       );
 
       if (res.needsEmailConfirmation) {
+        this._pendingConfirmationEmail.set(cleanEmail);
         this._infoMessage.set(
           res.message ||
             'Cuenta creada. Revisa tu correo electrónico para confirmar tu cuenta.',
@@ -170,7 +290,42 @@ export class AuthService {
       this._error.set(
         this.extractErrorMessage(err, 'No se pudo crear la cuenta.'),
       );
+      if (this.hasNeedsEmailConfirmationFlag(err)) {
+        this._pendingConfirmationEmail.set(cleanEmail);
+      }
       return false;
+    } finally {
+      this._busy.set(false);
+    }
+  }
+
+  async resendConfirmationEmail(): Promise<void> {
+    const email = this._pendingConfirmationEmail();
+    if (!email || this._busy()) return;
+    this._error.set(null);
+    this._infoMessage.set(null);
+    this._busy.set(true);
+    try {
+      const origin = isPlatformBrowser(this.platformId)
+        ? window.location.origin
+        : undefined;
+      const res = await firstValueFrom(
+        this.http.post<{message?: string}>('/api/auth/resend', {
+          email,
+          origin,
+        }),
+      );
+      this._infoMessage.set(
+        res.message ||
+          'Correo de confirmación reenviado. Revisa tu bandeja de entrada y Spam.',
+      );
+    } catch (err) {
+      this._error.set(
+        this.extractErrorMessage(
+          err,
+          'No se pudo reenviar el correo de confirmación.',
+        ),
+      );
     } finally {
       this._busy.set(false);
     }
@@ -181,22 +336,19 @@ export class AuthService {
     this.clearMessages();
     this._busy.set(true);
 
-    try {
-      const origin = encodeURIComponent(window.location.origin);
-      const res = await firstValueFrom(
-        this.http.get<{
-          url: string;
-          codeVerifier: string;
-          callbackUrl: string;
-        }>(`/api/auth/google/url?origin=${origin}`),
-      );
+    // Usar URL pre-cargada para abrir el popup de forma síncrona dentro del clic
+    // y evitar bloqueos de navegador; si aún no estaba lista, abrir about:blank primero.
+    const prepared = this.preparedGoogleOAuth;
+    this.preparedGoogleOAuth = null;
 
-      this.pendingCodeVerifier = res.codeVerifier;
+    if (prepared) {
+      this.pendingCodeVerifier = prepared.codeVerifier;
       const popup = window.open(
-        res.url,
+        prepared.url,
         'mimo_google_oauth',
         'width=540,height=680',
       );
+      void this.prefetchGoogleOAuthUrl();
 
       if (!popup) {
         this.pendingCodeVerifier = null;
@@ -206,16 +358,36 @@ export class AuthService {
         );
         return;
       }
+      this.watchPopupClose(popup);
+      return;
+    }
 
-      const checkClosed = window.setInterval(() => {
-        if (popup.closed) {
-          window.clearInterval(checkClosed);
-          if (this.pendingCodeVerifier) {
-            this._busy.set(false);
-          }
-        }
-      }, 450);
+    const popup = window.open(
+      'about:blank',
+      'mimo_google_oauth',
+      'width=540,height=680',
+    );
+    if (!popup) {
+      this._busy.set(false);
+      this._error.set(
+        'Tu navegador bloqueó la ventana emergente de Google. Permite las ventanas emergentes e inténtalo de nuevo.',
+      );
+      return;
+    }
+
+    try {
+      const origin = encodeURIComponent(window.location.origin);
+      const res = await firstValueFrom(
+        this.http.get<PreparedGoogleOAuth>(
+          `/api/auth/google/url?origin=${origin}`,
+        ),
+      );
+      this.pendingCodeVerifier = res.codeVerifier;
+      popup.location.href = res.url;
+      this.watchPopupClose(popup);
+      void this.prefetchGoogleOAuthUrl();
     } catch (err) {
+      popup.close();
       this.pendingCodeVerifier = null;
       this._busy.set(false);
       this._error.set(
@@ -227,18 +399,36 @@ export class AuthService {
     }
   }
 
+  private watchPopupClose(popup: Window): void {
+    const checkClosed = window.setInterval(() => {
+      if (popup.closed) {
+        window.clearInterval(checkClosed);
+        window.setTimeout(() => {
+          if (this.pendingCodeVerifier && !this.isAuthenticated()) {
+            this._busy.set(false);
+          }
+        }, 350);
+      }
+    }, 450);
+  }
+
   private async handleOAuthCallbackMessage(data: {
     code?: string | null;
     hash?: string | null;
     error?: string | null;
   }): Promise<void> {
-    if (data.error) {
-      this.pendingCodeVerifier = null;
-      this._busy.set(false);
-      this._error.set('Acceso con Google cancelado o no autorizado.');
+    if (this.oauthExchangeInFlight || this.isAuthenticated()) {
       return;
     }
 
+    if (data.error) {
+      this.pendingCodeVerifier = null;
+      this._busy.set(false);
+      this._error.set(`Error de Google / Supabase: ${data.error}`);
+      return;
+    }
+
+    this.oauthExchangeInFlight = true;
     this._busy.set(true);
     try {
       if (data.code && this.pendingCodeVerifier) {
@@ -284,6 +474,7 @@ export class AuthService {
         ),
       );
     } finally {
+      this.oauthExchangeInFlight = false;
       this.pendingCodeVerifier = null;
       this._busy.set(false);
     }
@@ -330,6 +521,7 @@ export class AuthService {
         // Ignore upstream logout failure
       }
     }
+    void this.prefetchGoogleOAuthUrl();
     await this.router.navigateByUrl('/login');
   }
 
@@ -380,5 +572,15 @@ export class AuthService {
       }
     }
     return fallback;
+  }
+
+  private hasNeedsEmailConfirmationFlag(err: unknown): boolean {
+    if (err instanceof HttpErrorResponse) {
+      return Boolean(
+        (err.error as {needsEmailConfirmation?: boolean} | null)
+          ?.needsEmailConfirmation,
+      );
+    }
+    return false;
   }
 }

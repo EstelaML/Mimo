@@ -83,7 +83,7 @@ function translateSupabaseAuthError(rawMsg: string, fallback: string): string {
     return 'Correo electrónico o contraseña incorrectos.';
   }
   if (lower.includes('email not confirmed')) {
-    return 'Debes confirmar tu correo electrónico antes de iniciar sesión.';
+    return 'Tu cuenta aún no está confirmada. Revisa tu correo (incluido Spam) o pulsa «Reenviar correo de confirmación».';
   }
   if (lower.includes('user already registered')) {
     return 'Ya existe una cuenta registrada con ese correo electrónico.';
@@ -91,8 +91,13 @@ function translateSupabaseAuthError(rawMsg: string, fallback: string): string {
   if (lower.includes('password should be at least')) {
     return 'La contraseña debe tener al menos 6 caracteres.';
   }
-  if (lower.includes('rate limit') || lower.includes('too many requests')) {
-    return 'Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.';
+  if (
+    lower.includes('email rate limit') ||
+    lower.includes('over_email_send_rate_limit') ||
+    lower.includes('rate limit') ||
+    lower.includes('too many requests')
+  ) {
+    return 'Límite de envío de correos de Supabase alcanzado (en el plan gratuito son ~2 correos/hora). Revisa Spam o desactiva «Confirm email» en Supabase → Authentication → Providers → Email.';
   }
   if (lower.includes('provider is not enabled')) {
     return 'El acceso con Google no está habilitado todavía en tu proyecto Supabase.';
@@ -151,7 +156,12 @@ export class SupabaseAuthClient {
   async signInWithPassword(
     email: string,
     password: string,
-  ): Promise<{session?: AuthSessionResponse; error?: string; status: number}> {
+  ): Promise<{
+    session?: AuthSessionResponse;
+    needsEmailConfirmation?: boolean;
+    error?: string;
+    status: number;
+  }> {
     const res = await fetch(
       `${this.cfg.url}/auth/v1/token?grant_type=password`,
       {
@@ -162,12 +172,14 @@ export class SupabaseAuthClient {
     );
 
     if (!res.ok) {
+      const parsedError = await parseSupabaseError(
+        res,
+        'No se pudo iniciar sesión. Revisa tus credenciales.',
+      );
       return {
         status: res.status === 400 ? 401 : res.status,
-        error: await parseSupabaseError(
-          res,
-          'No se pudo iniciar sesión. Revisa tus credenciales.',
-        ),
+        needsEmailConfirmation: parsedError.includes('no está confirmada'),
+        error: parsedError,
       };
     }
 
@@ -183,6 +195,7 @@ export class SupabaseAuthClient {
     email: string,
     password: string,
     name?: string,
+    emailRedirectTo?: string,
   ): Promise<{
     session?: AuthSessionResponse;
     needsEmailConfirmation?: boolean;
@@ -195,7 +208,12 @@ export class SupabaseAuthClient {
       body['data'] = {full_name: name.trim()};
     }
 
-    const res = await fetch(`${this.cfg.url}/auth/v1/signup`, {
+    const signupUrl = new URL(`${this.cfg.url}/auth/v1/signup`);
+    if (emailRedirectTo?.trim()) {
+      signupUrl.searchParams.set('redirect_to', emailRedirectTo.trim());
+    }
+
+    const res = await fetch(signupUrl.toString(), {
       method: 'POST',
       headers: this.baseHeaders(),
       body: JSON.stringify(body),
@@ -219,11 +237,54 @@ export class SupabaseAuthClient {
       };
     }
 
+    // Supabase devuelve identities: [] (sin enviar correo) si el email ya existe en la base de datos
+    const identities = data['identities'];
+    if (Array.isArray(identities) && identities.length === 0) {
+      return {
+        status: 409,
+        needsEmailConfirmation: true,
+        error:
+          'Ese correo ya está registrado (o pendiente de confirmar), por eso Supabase no ha enviado un nuevo correo. Prueba a iniciar sesión, usar «Continuar con Google» o reenviar el correo de confirmación.',
+      };
+    }
+
     return {
       status: 201,
       needsEmailConfirmation: true,
       message:
-        'Cuenta creada correctamente. Revisa tu correo electrónico para confirmar tu cuenta y poder iniciar sesión.',
+        'Cuenta creada. Revisa tu bandeja de entrada y la carpeta de Spam. Si usas el SMTP gratuito de Supabase (límite de ~2 correos/hora) y no te llega, puedes reenviarlo o desactivar «Confirm email» en Supabase.',
+    };
+  }
+
+  async resendSignupConfirmation(
+    email: string,
+    emailRedirectTo?: string,
+  ): Promise<{message?: string; error?: string; status: number}> {
+    const resendUrl = new URL(`${this.cfg.url}/auth/v1/resend`);
+    if (emailRedirectTo?.trim()) {
+      resendUrl.searchParams.set('redirect_to', emailRedirectTo.trim());
+    }
+
+    const res = await fetch(resendUrl.toString(), {
+      method: 'POST',
+      headers: this.baseHeaders(),
+      body: JSON.stringify({type: 'signup', email}),
+    });
+
+    if (!res.ok) {
+      return {
+        status: res.status,
+        error: await parseSupabaseError(
+          res,
+          'No se pudo reenviar el correo de confirmación.',
+        ),
+      };
+    }
+
+    return {
+      status: 200,
+      message:
+        'Correo de confirmación reenviado. Revisa tu bandeja de entrada y Spam en los próximos minutos.',
     };
   }
 

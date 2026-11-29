@@ -16,4 +16,5 @@ export interface AuthSessionResponse {
 export interface AuthStatusResponse {
   configured: boolean;
   callbackUrl: string;
+  supabaseCallbackUrl?: string;
 }
