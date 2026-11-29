@@ -1,6 +1,6 @@
-# Mimo
+# [Mimo](https://mimo-two-self.vercel.app/login)
 
-Aplicación web moderna, orgánica y *mobile-first* para el seguimiento, cuidado diario, diseño de sustratos y planificación de plantas de interior en el hogar.
+Aplicación web moderna, orgánica y *mobile-first* para el seguimiento, cuidado diario, diseño de sustratos y planificación de plantas de interior en el hogar. 
 
 ---
 
